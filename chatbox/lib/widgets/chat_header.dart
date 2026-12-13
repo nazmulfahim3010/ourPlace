@@ -13,6 +13,8 @@ class ChatHeader extends StatelessWidget {
   final VoidCallback? onShareConversation;
   final VoidCallback? onOpenCoupleSpace;
   final VoidCallback? onOpenMemories;
+  final VoidCallback? onVoiceCall;
+  final VoidCallback? onVideoCall;
 
   const ChatHeader({
     super.key,
@@ -26,6 +28,8 @@ class ChatHeader extends StatelessWidget {
     this.onShareConversation,
     this.onOpenCoupleSpace,
     this.onOpenMemories,
+    this.onVoiceCall,
+    this.onVideoCall,
   });
 
   @override
@@ -151,7 +155,25 @@ class ChatHeader extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
+
+              if (onVoiceCall != null)
+                IconButton(
+                  icon: const Icon(Icons.call_outlined, color: Colors.white70, size: 20),
+                  tooltip: 'Voice call',
+                  onPressed: onVoiceCall,
+                  constraints: const BoxConstraints(),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                ),
+
+              if (onVideoCall != null)
+                IconButton(
+                  icon: const Icon(Icons.videocam_outlined, color: Colors.white70, size: 22),
+                  tooltip: 'Video call',
+                  onPressed: onVideoCall,
+                  constraints: const BoxConstraints(),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                ),
 
               /// Send Luv Button
               TextButton(

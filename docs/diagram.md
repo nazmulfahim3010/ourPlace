@@ -1037,4 +1037,27 @@ sequenceDiagram
     end
 ```
 
+---
+
+## 16. Metadata-Minimized Sealed Inbox & E2EE WebRTC Calling
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Alice as Alice (CallScreen)
+    participant AliceCall as Alice WebRtcCallService
+    participant Inbox as RTDB /inbox/{uid}/{pushId}
+    participant BobCall as Bob WebRtcCallService
+    actor Bob as Bob (HomeScreen -> CallScreen)
+
+    Alice->>AliceCall: startCall(isVideo) -> getUserMedia + createOffer
+    AliceCall->>Inbox: SealedBox(call_offer, sdp, 60s TTL)
+    Inbox-->>BobCall: onChildAdded -> SyncService routes call_offer
+    BobCall->>Bob: Show CallScreen (incomingRinging)
+    Bob->>BobCall: acceptCall() -> createAnswer
+    BobCall->>Inbox: SealedBox(call_answer, sdp, 60s TTL)
+    AliceCall<<->>BobCall: Exchange sealed call_ice candidates
+    AliceCall<===>BobCall: Direct P2P DTLS-SRTP Audio/Video Stream
+```
+
 

@@ -10,6 +10,7 @@ import 'package:chatbox/database/local_database.dart';
 import 'package:chatbox/models/media_attachment.dart';
 import 'package:chatbox/models/message.dart';
 import 'package:chatbox/repositories/conversation_repository.dart';
+import 'package:chatbox/services/call_service.dart';
 import 'package:chatbox/services/chat_service.dart';
 import 'package:chatbox/services/conversation_sharing_service.dart';
 import 'package:chatbox/services/couple_features_service.dart';
@@ -72,6 +73,9 @@ abstract class ChatRepository {
   // Phase 18 Couple-Specific Features additions
   CoupleFeaturesService get coupleFeaturesService;
 
+  // Voice & Video Calling (WebRTC over SealedBox)
+  CallService get callService;
+
   // Active Relay Inbound Listener controls
   void startRelayListener(String currentUserId);
   void stopRelayListener();
@@ -94,6 +98,7 @@ class LocalChatRepository implements ChatRepository {
   final LoveConnectionService _loveConnectionService;
   final ConversationSharingService _conversationSharingService;
   final CoupleFeaturesService _coupleFeaturesService;
+  final CallService _callService;
   String? _activeUserId;
 
   LocalChatRepository._({
@@ -109,6 +114,7 @@ class LocalChatRepository implements ChatRepository {
     required LoveConnectionService loveConnectionService,
     required ConversationSharingService conversationSharingService,
     required CoupleFeaturesService coupleFeaturesService,
+    required CallService callService,
   })  : _database = database,
         _chatService = chatService,
         _encryptionService = encryptionService,
@@ -120,7 +126,8 @@ class LocalChatRepository implements ChatRepository {
         _mediaEncryptionService = mediaEncryptionService,
         _loveConnectionService = loveConnectionService,
         _conversationSharingService = conversationSharingService,
-        _coupleFeaturesService = coupleFeaturesService;
+        _coupleFeaturesService = coupleFeaturesService,
+        _callService = callService;
 
   /// Builds the repository so that every collaborator shares the SAME instances.
   /// In particular the sync service must receive the love-connection, sharing and
@@ -143,6 +150,7 @@ class LocalChatRepository implements ChatRepository {
     ConversationSharingService? conversationSharingService,
     CoupleFeaturesService? coupleFeaturesService,
     ConversationRepository? conversationRepository,
+    CallService? callService,
   }) {
     final db = database ?? LocalDatabase();
     final chat = chatService ?? ChatService();
@@ -172,6 +180,7 @@ class LocalChatRepository implements ChatRepository {
           relayService: chat.relayService,
           encryptionService: enc,
         );
+    final call = callService ?? WebRtcCallService(chatService: chat);
     final sync = syncService ??
         DefaultSyncService(
           database: db,
@@ -184,6 +193,7 @@ class LocalChatRepository implements ChatRepository {
           loveConnectionService: loveConn,
           conversationSharingService: sharing,
           coupleFeaturesService: couple,
+          callService: call,
         );
     final realtime = realtimeService ?? DefaultRealtimeService(chatService: chat);
 
@@ -200,8 +210,12 @@ class LocalChatRepository implements ChatRepository {
       loveConnectionService: loveConn,
       conversationSharingService: sharing,
       coupleFeaturesService: couple,
+      callService: call,
     );
   }
+
+  @override
+  CallService get callService => _callService;
 
   @override
   CoupleFeaturesService get coupleFeaturesService => _coupleFeaturesService;
@@ -439,9 +453,21 @@ class LocalChatRepository implements ChatRepository {
       mediaMac = base64Encode(box.mac.bytes);
     }
 
-    // 3. Upload media blob to ephemeral relay
+    // 3. Upload media blob to ephemeral relay; if Storage is unavailable
+    //    (e.g. Firebase Spark tier) and the compressed blob fits inside the
+    //    RTDB 524,288-char sealed-inbox limit (after ~2.37x triple-base64
+    //    expansion), embed it inline in the E2EE payload.
     final blobId = 'blob_${message.id}_${DateTime.now().millisecondsSinceEpoch}';
-    final remoteUrl = await _mediaRelayService.uploadEncryptedBlob(blobId, uploadBytes);
+    String remoteUrl;
+    try {
+      remoteUrl = await _mediaRelayService.uploadEncryptedBlob(blobId, uploadBytes);
+    } catch (uploadError) {
+      if (att.isImage && uploadBytes.length <= 180000) {
+        remoteUrl = 'inline://${base64Encode(uploadBytes)}';
+      } else {
+        rethrow;
+      }
+    }
 
     // 4. Update attachment descriptor with localPath, remoteUrl and key material
     final resolvedAttachment = att.copyWith(

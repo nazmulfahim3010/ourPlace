@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:chatbox/models/media_attachment.dart';
 import 'package:chatbox/models/message.dart';
@@ -180,25 +181,48 @@ class MessageBubble extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // Fallback dark romantic thumbnail container
-                  Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.image_outlined, color: Colors.white70, size: 48),
-                        const SizedBox(height: 8),
-                        Text(
-                          att?.fileName ?? 'Encrypted Photo',
-                          style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  // Render real decrypted local image when available, with dark placeholder fallback
+                  if (att?.localPath != null && File(att!.localPath!).existsSync())
+                    Image.file(
+                      File(att.localPath!),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.image_outlined, color: Colors.white70, size: 48),
+                            const SizedBox(height: 8),
+                            Text(
+                              att.fileName,
+                              style: const TextStyle(color: Colors.white70, fontSize: 12),
+                            ),
+                            Text(
+                              att.formattedFileSize,
+                              style: const TextStyle(color: Color(0xFFAAAAAA), fontSize: 11),
+                            ),
+                          ],
                         ),
-                        if (att != null)
+                      ),
+                    )
+                  else
+                    Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.image_outlined, color: Colors.white70, size: 48),
+                          const SizedBox(height: 8),
                           Text(
-                            att.formattedFileSize,
-                            style: const TextStyle(color: Color(0xFFAAAAAA), fontSize: 11),
+                            att?.fileName ?? 'Encrypted Photo',
+                            style: const TextStyle(color: Colors.white70, fontSize: 12),
                           ),
-                      ],
+                          if (att != null)
+                            Text(
+                              att.formattedFileSize,
+                              style: const TextStyle(color: Color(0xFFAAAAAA), fontSize: 11),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
                   // Lock badge indicator in top right
                   Positioned(
                     top: 8,

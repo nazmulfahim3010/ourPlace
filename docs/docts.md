@@ -1,6 +1,6 @@
 # Nest — Master Project Documentation & Task Tracking Context
-> **Document Version:** 6.0.0  
-> **Last Updated:** 2026-09-24  
+> **Document Version:** 8.0.0  
+> **Last Updated:** 2026-12-13  
 > **Target Application:** Privacy-First Anonymous Multi-User Messaging Application with Couple Subsystem (`Nest`)  
 > **Lead Framework:** Flutter (Dart 3.11+)
 
@@ -34,10 +34,10 @@ In accordance with the **Master Development Rules**, progress is tracked strictl
 
 | Metric | Status |
 | :--- | :--- |
-| **Current Phase** | **Phase 19 — Production Readiness, Cloud Transport & Store Compliance** |
-| **Current Status** | **COMPLETED ✅ — PRODUCTION-READY CLOUD RELAY & STORE COMPLIANCE ACTIVE!** (178/178 tests passing, 0 analyzer issues) |
-| **Completed Phases** | **Phase 1** (UI Prototypes), **Phase 2** (Message Architecture), **Phase 3** (Functional Local Chat), **Phase 4** (Local Database), **Phase 5** (Application Architecture), **Phase 6** (Inbox & Multi-Conversation UI), **Phase 7** (Anonymous Account Authentication), **Phase 8** (Local App Passcode & Device Lock), **Phase 9** (Account & Access Security), **Phase 10** (End-to-End Encryption Layer), **Phase 11** (Temporary Firebase Relay), **Phase 12** (Message Synchronization), **Phase 13** (Real-Time Features), **Phase 14** (Push Notifications), **Phase 15** (Media Messaging), **Phase 16** (Love Connection), **Phase 17** (One-Time Love Code & Conversation Sharing), **Phase 18** (Couple-Specific Features), **Phase 19** (Production Readiness, Cloud Transport & Store Compliance) |
-| **Next Milestone** | **Multi-Device Real Phone Testing & App Store Deployment** |
+| **Current Phase** | **Phase 22 — Metadata-Minimized Sealed Inbox, Real Image Sharing & WebRTC E2EE Calling** |
+| **Current Status** | **COMPLETED ✅ — SEALED-SENDER INBOX, REAL IMAGE SHARING, WEBRTC CALLING & JOST UI ACTIVE!** (255/255 tests passing across 13 files, 0 analyzer issues) |
+| **Completed Phases** | **Phases 1–19** (Core Chat, Drift Local DB, Auth, App Lock, E2EE, Relay, Sync, Real-Time, Notifications, Media, Love Connection, Love Code Sharing, Couple Features, Store Compliance), **Phase 20** (10k Scale, Schema v7 & Server Connection Diagnostics), **Phase 21** (Metadata-Minimized Sealed Inbox `/inbox/{uid}/{pushId}`, `SealedBox`, Exact-Lookup `/directory/{username}`), **Phase 22** (Real Gallery/Camera E2EE Image Sharing + Spark-safe inline fallback, WebRTC Voice/Video Calling over `SealedBox` signaling, `Jost` typography, Directory-priority key resolution & Tap-to-Retry) |
+| **Next Milestone** | **Multi-Device Real Phone Verification (Text, Image, Voice & Video Calls)** |
 
 ---
 
@@ -1189,9 +1189,9 @@ Phase 18 brings the master 18-phase roadmap of `Nest` to completion, delivering 
 ## 8. Verification & Testing Matrix
 
 ### Current Automated Test Suite Status
-- **Test Command:** `flutter test`
-- **Results:** `165 / 165 tests passing` (100% pass rate)
-- **Analyzer Check:** `flutter analyze` ➔ `No issues found!`
+- **Test Command:** `flutter test --no-pub` (verified `2026-12-13`)
+- **Results:** `255 / 255 tests passing` across **13 test files** (`197` unit/integration + `58` widget tests — see [`testing.md`](./testing.md))
+- **Analyzer Check:** `flutter analyze --no-pub` ➔ `No issues found!`
 
 ### Comprehensive Test Coverage Breakdown
 

@@ -117,10 +117,14 @@ Temporary holding queue for encrypted envelopes awaiting delivery:
 }
 ```
 
-### 3.3. Ephemeral Media Storage (`/media_blobs/{blobId}`)
-* Stores encrypted binary bytes of photos, voice notes, and videos.
-* The decryption key is generated randomly per-media, wrapped with the recipient's public key, and sent inside the message ciphertext payload.
+### 3.3. Ephemeral Media Storage (`ephemeral_media/` & Spark-Safe Inline Fallback)
+* Stores encrypted binary bytes of photos, voice notes, and videos via `FirebaseMediaRelayService` when Firebase Storage is available.
+* For compressed photos (`<= 180 KB` encrypted) when Firebase Storage is unavailable (e.g. Firebase Spark tier), `LocalChatRepository.sendMediaMessage` falls back to `inline://<base64>` inside the E2EE `ChatMessage` payload, fitting within the `524,288`-char `/inbox/{uid}/{pushId}` limit.
 * Media blobs have a 24-hour Time-To-Live (TTL) and are permanently purged the moment the recipient downloads them.
+
+### 3.4. E2EE Voice & Video Calling (WebRTC over `SealedBox`)
+* **Signaling:** SDP offers/answers, ICE candidates, hangup, and reject signals (`call_offer`, `call_answer`, `call_ice`, `call_hangup`, `call_reject`, 60s TTL) travel through `/inbox/{uid}/{pushId}` wrapped in `SealedBox`.
+* **Media:** Peer-to-peer DTLS-SRTP audio/video streams via `flutter_webrtc` (`WebRtcCallService`) using STUN (`stun.l.google.com:19302`), never passing media through Firebase.
 
 ---
 
