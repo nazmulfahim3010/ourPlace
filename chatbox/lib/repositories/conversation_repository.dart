@@ -48,9 +48,11 @@ class LocalConversationRepository implements ConversationRepository {
 
   final Map<String, List<Conversation>> _cachedConversationsByUser = {};
   final Map<String, StreamController<List<Conversation>>> _userStreamControllers = {};
+  final Map<String, Future<List<Conversation>>> _inFlightLoads = {};
 
   void resetForTesting() {
     _cachedConversationsByUser.clear();
+    _inFlightLoads.clear();
   }
 
   String _userCacheKey(String? currentUserId) {
@@ -85,13 +87,36 @@ class LocalConversationRepository implements ConversationRepository {
   }
 
   @override
-  Future<List<Conversation>> getConversations({String? currentUserId}) async {
+  Future<List<Conversation>> getConversations({String? currentUserId}) {
     final effectiveUserId = (currentUserId == null || currentUserId.trim().isEmpty)
         ? AppConstants.currentUserId
         : currentUserId.trim();
     final userKey = _userCacheKey(effectiveUserId);
-    final userList = _ensureUserList(userKey);
+
+    final inFlight = _inFlightLoads[userKey];
+    if (inFlight != null) return inFlight;
+
+    final future = _loadConversationsLocked(effectiveUserId, userKey);
+    _inFlightLoads[userKey] = future;
+    return future.whenComplete(() {
+      if (identical(_inFlightLoads[userKey], future)) {
+        _inFlightLoads.remove(userKey);
+      }
+    });
+  }
+
+  Future<List<Conversation>> _loadConversationsLocked(
+    String effectiveUserId,
+    String userKey,
+  ) async {
+    final existing = _ensureUserList(userKey);
     final cleanSelf = _cleanUsername(userKey);
+
+    // Build into a map keyed by clean partner username so concurrent calls or
+    // mixed handle formats (@admin1 vs admin1) can never produce duplicates.
+    final Map<String, Conversation> byPartner = {
+      for (final c in existing) _cleanUsername(c.partner.username): c,
+    };
 
     try {
       // 1. Sync active Love Connection for this specific user only
@@ -105,12 +130,11 @@ class LocalConversationRepository implements ConversationRepository {
         }
 
         // Demote any stale Love Connection flags if no longer connected
-        for (int i = 0; i < userList.length; i++) {
-          final convPartnerClean = _cleanUsername(userList[i].partner.username);
+        for (final entry in byPartner.entries.toList()) {
           final shouldBeLove =
-              activeLovePartnerClean != null && convPartnerClean == activeLovePartnerClean;
-          if (userList[i].isLoveConnection != shouldBeLove) {
-            userList[i] = userList[i].copyWith(isLoveConnection: shouldBeLove);
+              activeLovePartnerClean != null && entry.key == activeLovePartnerClean;
+          if (entry.value.isLoveConnection != shouldBeLove) {
+            byPartner[entry.key] = entry.value.copyWith(isLoveConnection: shouldBeLove);
           }
         }
 
@@ -143,11 +167,9 @@ class LocalConversationRepository implements ConversationRepository {
               formattedLoveUsername,
               currentUserId: effectiveUserId,
             );
-            final existingLoveIdx = userList.indexWhere(
-              (c) => _cleanUsername(c.partner.username) == activeLovePartnerClean,
-            );
-            if (existingLoveIdx != -1) {
-              userList[existingLoveIdx] = userList[existingLoveIdx].copyWith(
+            final existingLove = byPartner[activeLovePartnerClean];
+            if (existingLove != null) {
+              byPartner[activeLovePartnerClean] = existingLove.copyWith(
                 isLoveConnection: true,
                 lastMessage: loveLatestMsg,
                 lastMessageAt: loveLatestMsg?.timestamp,
@@ -158,22 +180,19 @@ class LocalConversationRepository implements ConversationRepository {
                   ? activeLovePartnerClean[0].toUpperCase() +
                       activeLovePartnerClean.substring(1)
                   : activeLovePartnerClean.toUpperCase();
-              userList.insert(
-                0,
-                Conversation(
-                  id: Conversation.idFor(cleanSelf, activeLovePartnerClean),
-                  partner: User(
-                    id: 'user_$activeLovePartnerClean',
-                    username: formattedLoveUsername,
-                    displayName: displayName,
-                    loveConnectionId: activeLoveConnId,
-                    isCurrentUser: false,
-                  ),
-                  lastMessage: loveLatestMsg,
-                  lastMessageAt: loveLatestMsg?.timestamp,
-                  unreadCount: loveUnread,
-                  isLoveConnection: true,
+              byPartner[activeLovePartnerClean] = Conversation(
+                id: Conversation.idFor(cleanSelf, activeLovePartnerClean),
+                partner: User(
+                  id: 'user_$activeLovePartnerClean',
+                  username: formattedLoveUsername,
+                  displayName: displayName,
+                  loveConnectionId: activeLoveConnId,
+                  isCurrentUser: false,
                 ),
+                lastMessage: loveLatestMsg,
+                lastMessageAt: loveLatestMsg?.timestamp,
+                unreadCount: loveUnread,
+                isLoveConnection: true,
               );
             }
           }
@@ -209,17 +228,15 @@ class LocalConversationRepository implements ConversationRepository {
           );
         }
 
-        final existingIdx = userList.indexWhere(
-          (c) => _cleanUsername(c.partner.username) == cleanPartner,
-        );
         final unreadCount = await database.getUnreadCountForPartner(
           partnerUsername,
           currentUserId: effectiveUserId,
         );
+        final existingConv = byPartner[cleanPartner];
 
-        if (existingIdx != -1) {
+        if (existingConv != null) {
           if (latestMsg != null) {
-            userList[existingIdx] = userList[existingIdx].copyWith(
+            byPartner[cleanPartner] = existingConv.copyWith(
               lastMessage: latestMsg,
               lastMessageAt: latestMsg.timestamp,
               unreadCount: unreadCount,
@@ -230,7 +247,7 @@ class LocalConversationRepository implements ConversationRepository {
               ? cleanPartner[0].toUpperCase() + cleanPartner.substring(1)
               : cleanPartner.toUpperCase();
           final formattedUsername = '@$cleanPartner';
-          final newConv = Conversation(
+          byPartner[cleanPartner] = Conversation(
             id: Conversation.idFor(cleanSelf, cleanPartner),
             partner: User(
               id: 'user_$cleanPartner',
@@ -245,27 +262,27 @@ class LocalConversationRepository implements ConversationRepository {
             unreadCount: unreadCount,
             isLoveConnection: cleanPartner == activeLovePartnerClean,
           );
-          userList.add(newConv);
         }
       }
     } catch (_) {}
 
-    // Sort: Love Connection first, then most recent activity
-    userList.sort((a, b) {
-      if (a.isLoveConnection != b.isLoveConnection) {
-        return a.isLoveConnection ? -1 : 1;
-      }
-      final aTime = a.lastMessage?.timestamp ?? a.lastMessageAt;
-      final bTime = b.lastMessage?.timestamp ?? b.lastMessageAt;
-      if (aTime != null && bTime != null) {
-        return bTime.compareTo(aTime);
-      }
-      if (aTime != null) return -1;
-      if (bTime != null) return 1;
-      return 0;
-    });
+    final deduped = byPartner.values.toList()
+      ..sort((a, b) {
+        if (a.isLoveConnection != b.isLoveConnection) {
+          return a.isLoveConnection ? -1 : 1;
+        }
+        final aTime = a.lastMessage?.timestamp ?? a.lastMessageAt;
+        final bTime = b.lastMessage?.timestamp ?? b.lastMessageAt;
+        if (aTime != null && bTime != null) {
+          return bTime.compareTo(aTime);
+        }
+        if (aTime != null) return -1;
+        if (bTime != null) return 1;
+        return 0;
+      });
 
-    return List.unmodifiable(userList);
+    _cachedConversationsByUser[userKey] = deduped;
+    return List.unmodifiable(deduped);
   }
 
   @override

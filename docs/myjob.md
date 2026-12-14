@@ -62,7 +62,7 @@ On both test devices (Device A and Device B):
    *(Or via ADB: `adb uninstall com.ourplace.nest` / `adb uninstall com.example.chatbox`)*
 
 ### Step 2: Install Fresh Release APK
-> **Note (UI Development & Screenshots):** `MainActivity.kt` skips `FLAG_SECURE` in debuggable builds (`flutter run` / `--debug`) so you can take screenshots and screen recordings during UI development, while still enforcing `FLAG_SECURE` in `--release` builds (`Nest-release.apk`).
+> **Note (Screenshots & Screen Recording Temporarily Enabled):** `ENFORCE_FLAG_SECURE` in [MainActivity.kt](../chatbox/android/app/src/main/kotlin/com/ourplace/nest/MainActivity.kt) is currently `false` so screenshots and screen recordings work in both debug and release builds during testing. Set `ENFORCE_FLAG_SECURE = true` before public store release.
 The updated standalone release APK is located in the project root:
 ```
 Nest-release.apk
