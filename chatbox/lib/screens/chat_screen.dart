@@ -7,6 +7,7 @@ import 'package:chatbox/core/utils/hash_utils.dart';
 import 'package:chatbox/core/utils/id_utils.dart';
 import 'package:chatbox/models/media_attachment.dart';
 import 'package:chatbox/models/message.dart';
+import 'package:chatbox/models/screenshot_permission.dart';
 import 'package:chatbox/models/user.dart';
 import 'package:chatbox/models/user_presence.dart';
 import 'package:chatbox/repositories/auth_repository.dart';
@@ -64,6 +65,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   StreamSubscription<UserPresence>? _presenceSubscription;
   StreamSubscription<List<ChatMessage>>? _messageSubscription;
   StreamSubscription<String>? _luvBurstSubscription;
+  StreamSubscription<ScreenshotGrant?>? _screenshotGrantSub;
+  ScreenshotGrant? _screenshotGrant;
 
   // Phase 15: Media Messaging state
   MediaAttachment? _pendingAttachment;
@@ -90,6 +93,19 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final activeId = _currentUsername != 'You' ? _currentUsername : _currentUserId;
     _chatRepository.startRelayListener(activeId);
     _chatRepository.syncService.reconcile(currentUserId: activeId);
+    _initScreenshotPermission();
+  }
+
+  void _initScreenshotPermission() {
+    final permService = _chatRepository.screenshotPermissionService;
+    permService.syncScreenSecurityForPartner(widget.partnerId);
+    _screenshotGrant = permService.getGrant(widget.partnerId);
+    _screenshotGrantSub?.cancel();
+    _screenshotGrantSub = permService.watchGrant(widget.partnerId).listen((grant) {
+      if (!mounted) return;
+      setState(() => _screenshotGrant = grant);
+      permService.syncScreenSecurityForPartner(widget.partnerId);
+    });
   }
 
   @override
@@ -230,6 +246,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _presenceSubscription?.cancel();
     _messageSubscription?.cancel();
     _luvBurstSubscription?.cancel();
+    _screenshotGrantSub?.cancel();
+    _chatRepository.screenshotPermissionService.syncScreenSecurityForPartner(null);
     _recordingTimer?.cancel();
     _chatRepository.realtimeService.stopWatchingPartner(
       currentUserId: _currentUserId,
@@ -634,6 +652,141 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
+  void _openScreenshotOptions() {
+    final permService = _chatRepository.screenshotPermissionService;
+    final grant = permService.getGrant(widget.partnerId);
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF1E1E1E),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF4A4A4A),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Screenshot & Screen Record',
+                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                leading: const Icon(Icons.lock_open_outlined, color: AppTheme.rose),
+                title: const Text('Ask partner for screenshot access', style: TextStyle(color: Colors.white)),
+                subtitle: Text(
+                  'Notifies ${widget.partnerName} and requests permission',
+                  style: const TextStyle(color: Color(0xFFAAAAAA), fontSize: 12),
+                ),
+                onTap: () async {
+                  Navigator.of(ctx).pop();
+                  await permService.requestPermission(
+                    currentUserId: _currentUserId,
+                    partnerUsername: widget.partnerId,
+                  );
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Screenshot request sent to ${widget.partnerName}'),
+                      backgroundColor: const Color(0xFF383838),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.timer_outlined, color: Color(0xFF00E676)),
+                title: Text('Allow ${widget.partnerName} to screenshot / record', style: const TextStyle(color: Colors.white)),
+                subtitle: const Text('Choose 10m, 15m, 30m, 1h, 2h, or until changed', style: TextStyle(color: Color(0xFFAAAAAA), fontSize: 12)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _showDurationPicker();
+                },
+              ),
+              if (grant != null && grant.grantedByMe)
+                ListTile(
+                  leading: const Icon(Icons.block, color: Color(0xFFFF6B6B)),
+                  title: Text('Revoke ${widget.partnerName}\'s access', style: const TextStyle(color: Color(0xFFFF6B6B))),
+                  onTap: () async {
+                    Navigator.of(ctx).pop();
+                    await permService.revokePermission(
+                      currentUserId: _currentUserId,
+                      partnerUsername: widget.partnerId,
+                    );
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Screenshot access revoked'),
+                        backgroundColor: Color(0xFF383838),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showDurationPicker() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF1E1E1E),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Allow Screenshot / Screen Record For',
+                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 10),
+              for (final option in ScreenshotDurationOption.values)
+                ListTile(
+                  leading: Icon(
+                    option.duration == null ? Icons.all_inclusive : Icons.schedule,
+                    color: AppTheme.rose,
+                  ),
+                  title: Text(option.label, style: const TextStyle(color: Colors.white)),
+                  onTap: () async {
+                    Navigator.of(ctx).pop();
+                    await _chatRepository.screenshotPermissionService.grantPermission(
+                      currentUserId: _currentUserId,
+                      partnerUsername: widget.partnerId,
+                      option: option,
+                    );
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Allowed for ${option.label}'),
+                        backgroundColor: const Color(0xFF383838),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _openMemories() {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -727,6 +880,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               onOpenCoupleSpace: isLovePartner ? _openCoupleSpace : null,
               onVoiceCall: () => _startCall(isVideo: false),
               onVideoCall: () => _startCall(isVideo: true),
+              onScreenshotOptions: _openScreenshotOptions,
               onSignOut: widget.authRepository != null
                   ? () async {
                       AppScope.maybeOf(context)?.appLockService.lockApp();
@@ -734,6 +888,47 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     }
                   : null,
             ),
+
+            if (_screenshotGrant != null && _screenshotGrant!.isActive())
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1F2A22),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFF00E676).withValues(alpha: 0.4)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.screenshot_monitor, color: Color(0xFF00E676), size: 14),
+                    const SizedBox(width: 6),
+                    Text(
+                      _screenshotGrant!.grantedToMe
+                          ? 'Screenshots allowed · ${_screenshotGrant!.remainingLabel()}'
+                          : 'You allowed screenshots · ${_screenshotGrant!.remainingLabel()}',
+                      style: const TextStyle(color: Colors.white70, fontSize: 11),
+                    ),
+                    if (_screenshotGrant!.grantedByMe) ...[
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: () => _chatRepository.screenshotPermissionService.revokePermission(
+                          currentUserId: _currentUserId,
+                          partnerUsername: widget.partnerId,
+                        ),
+                        child: const Text(
+                          'Revoke',
+                          style: TextStyle(
+                            color: Color(0xFFFF6B6B),
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
 
             /// Chat Messages Area
             Expanded(

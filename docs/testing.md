@@ -1,6 +1,6 @@
 # Testing Inventory, Types & Timeline (`ourPlace` / `chatbox`)
 
-Last verified: **2026-12-13** (`flutter analyze --no-pub`: **No issues found!**, `flutter test --no-pub`: **255 / 255 passed**, 0 failed, 0 skipped)
+Last verified: **2026-12-16** (`flutter analyze --no-pub`: **No issues found!**, `flutter test --no-pub`: **258 / 258 passed**, 0 failed, 0 skipped)
 
 ---
 
@@ -8,7 +8,7 @@ Last verified: **2026-12-13** (`flutter analyze --no-pub`: **No issues found!**,
 
 | Suite / Type | Where | Files | Count Breakdown | Latest Verified Status |
 | :--- | :--- | :---: | :--- | :--- |
-| **Flutter Automated Test Suite** | [`chatbox/test/`](../chatbox/test) | 13 | **255** tests (`197` unit/integration `test` + `58` UI `testWidgets`) | Passed (**255 / 255**) on `2026-12-13` |
+| **Flutter Automated Test Suite** | [`chatbox/test/`](../chatbox/test) | 14 | **258** tests (`200` unit/integration `test` + `58` UI `testWidgets`) | Passed (**258 / 258**) on `2026-12-16` |
 | **Node.js Simulated Load Test** | [`load_tests/load_test.js`](../load_tests/load_test.js) | 1 | **1** script (2 batches: `1,000` & `10,000` simulated clients) | Not executed in this session (uses `MockRealtimeDatabase`) |
 | **Static Analysis (`flutter analyze`)** | [`chatbox/`](../chatbox) | Full package | Whole Dart/Flutter package | Passed (**0 issues**) on `2026-12-13` |
 | **Live Firebase Endpoint & CLI Checks** | `ourplace-chat` (REST & CLI) | Live project | RTDB paths + Identity Toolkit Auth + Android App config | Verified (`2026-12-13`): Email/Password Auth active; unauthenticated RTDB root paths `401` |
@@ -61,7 +61,7 @@ Last verified: **2026-12-13** (`flutter analyze --no-pub`: **No issues found!**,
 
 ## 2. Where & How Many Tests Exist
 
-### 2.1 Flutter Test Suite (`chatbox/test/` — 255 Tests across 13 Files)
+### 2.1 Flutter Test Suite (`chatbox/test/` — 258 Tests across 14 Files)
 
 | Test File | Unit/Int (`test`) | Widget (`testWidgets`) | Total | Focus Area |
 | :--- | :---: | :---: | :---: | :--- |
@@ -76,9 +76,10 @@ Last verified: **2026-12-13** (`flutter analyze --no-pub`: **No issues found!**,
 | [`chatbox/test/server_connection_test.dart`](../chatbox/test/server_connection_test.dart) | 3 | 2 | **5** | `ServerConnectionService` modes (`testing`, `offline`, `localOnly`, `connected`), `InboxScreen` server pill/dialog, `ProfileScreen` Server Connection card, `LocalDatabase.replaceAccountId` |
 | [`chatbox/test/private_messaging_test.dart`](../chatbox/test/private_messaging_test.dart) | 4 | 0 | **4** | 3-user private messaging isolation, app restart persistence, session restore, directory-key priority over stale local row |
 | [`chatbox/test/call_and_image_sharing_test.dart`](../chatbox/test/call_and_image_sharing_test.dart) | 3 | 0 | **3** | WebRTC call signaling envelopes (`call_*`), `SyncService` -> `CallService` routing without SQLite pollution, Spark-safe inline E2EE image sharing |
+| [`chatbox/test/screenshot_permission_test.dart`](../chatbox/test/screenshot_permission_test.dart) | 3 | 0 | **3** | Permission-gated screenshot requests, timed grants (`10m`–`2h` / until changed), dynamic `FLAG_SECURE` toggle, revokes & alerts |
 | [`chatbox/test/info_hint_test.dart`](../chatbox/test/info_hint_test.dart) | 0 | 2 | **2** | `InfoHint` widget tooltip interaction |
 | [`chatbox/test/security/fail_closed_encryption_test.dart`](../chatbox/test/security/fail_closed_encryption_test.dart) | 1 | 0 | **1** | Fail-closed E2EE guarantee when recipient public key is missing |
-| **Total** | **197** | **58** | **255** | **All 13 `.dart` test files under `chatbox/test/`** |
+| **Total** | **200** | **58** | **258** | **All 14 `.dart` test files under `chatbox/test/`** |
 
 ### 2.2 Group-by-Group Breakdown
 

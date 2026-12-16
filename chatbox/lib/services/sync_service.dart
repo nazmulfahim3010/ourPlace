@@ -12,6 +12,7 @@ import 'package:chatbox/models/message.dart';
 import 'package:chatbox/repositories/conversation_repository.dart';
 import 'package:chatbox/services/call_service.dart';
 import 'package:chatbox/services/chat_service.dart';
+import 'package:chatbox/services/screenshot_permission_service.dart';
 import 'package:chatbox/services/conversation_sharing_service.dart';
 import 'package:chatbox/services/couple_features_service.dart';
 import 'package:chatbox/services/encryption_service.dart';
@@ -79,6 +80,7 @@ class DefaultSyncService implements SyncService {
   final ConversationSharingService? _conversationSharingService;
   final CoupleFeaturesService? _coupleFeaturesService;
   final CallService? _callService;
+  final ScreenshotPermissionService? _screenshotPermissionService;
 
   bool _isOnline = true;
   final Map<String, int> _decryptFailures = {};
@@ -101,6 +103,7 @@ class DefaultSyncService implements SyncService {
     ConversationSharingService? conversationSharingService,
     CoupleFeaturesService? coupleFeaturesService,
     CallService? callService,
+    ScreenshotPermissionService? screenshotPermissionService,
   })  : _database = database ?? LocalDatabase(),
         _chatService = chatService ?? ChatService(),
         _encryptionService = encryptionService,
@@ -111,7 +114,8 @@ class DefaultSyncService implements SyncService {
         _loveConnectionService = loveConnectionService,
         _conversationSharingService = conversationSharingService,
         _coupleFeaturesService = coupleFeaturesService,
-        _callService = callService;
+        _callService = callService,
+        _screenshotPermissionService = screenshotPermissionService;
 
   CoupleFeaturesService? get coupleFeaturesService => _coupleFeaturesService;
   LoveConnectionService? get loveConnectionService => _loveConnectionService;
@@ -339,6 +343,20 @@ class DefaultSyncService implements SyncService {
             callerUsername: envelope.senderId,
             isVideo: isVideo,
             callId: callId,
+          );
+        } catch (_) {}
+      }
+      await ackEnvelope();
+      return null;
+    } else if (envelope.isScreenshotSignal) {
+      final alert = await _screenshotPermissionService?.handleInboundEnvelope(envelope);
+      if (alert != null) {
+        try {
+          await _notificationService?.showLocalAlert(
+            title: alert.title,
+            body: alert.body,
+            conversationId: envelope.senderId,
+            isDiscreet: false,
           );
         } catch (_) {}
       }

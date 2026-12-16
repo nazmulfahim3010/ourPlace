@@ -8,10 +8,8 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterFragmentActivity() {
     companion object {
-        // Temporarily false so users/testers can take screenshots and screen recordings.
-        // Flip back to true before public store release to enforce FLAG_SECURE.
-        private const val ENFORCE_FLAG_SECURE = false
         private const val BG_CHANNEL = "com.ourplace.nest/background_service"
+        private const val SCREEN_SECURITY_CHANNEL = "com.ourplace.nest/screen_security"
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -30,15 +28,33 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SCREEN_SECURITY_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setSecure" -> {
+                        val secure = call.argument<Boolean>("secure") ?: true
+                        runOnUiThread {
+                            if (secure) {
+                                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                            } else {
+                                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                            }
+                            result.success(true)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (ENFORCE_FLAG_SECURE) {
-            window.setFlags(
-                WindowManager.LayoutParams.FLAG_SECURE,
-                WindowManager.LayoutParams.FLAG_SECURE
-            )
-        }
+        // Enforce FLAG_SECURE by default; cleared only while inside a chat with
+        // an active partner-granted screenshot/screen-record permission.
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
+        )
     }
 }

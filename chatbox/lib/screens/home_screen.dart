@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:chatbox/main.dart';
 import 'package:chatbox/models/call_session.dart';
+import 'package:chatbox/models/screenshot_permission.dart';
 import 'package:chatbox/models/user.dart';
 import 'package:chatbox/repositories/auth_repository.dart';
 import 'package:chatbox/repositories/chat_repository.dart';
@@ -41,6 +42,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   String? _syncedUser;
   StreamSubscription<CallSession?>? _incomingCallSub;
+  StreamSubscription<ScreenshotAccessRequest>? _screenshotReqSub;
   String? _shownIncomingCallId;
 
   ChatRepository _chatRepo(BuildContext context) =>
@@ -84,11 +86,58 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       }
     });
+
+    _screenshotReqSub?.cancel();
+    _screenshotReqSub = repo.screenshotPermissionService.incomingRequests.listen((req) {
+      if (!mounted) return;
+      _showScreenshotRequestDialog(repo, activeUser, req.senderUsername);
+    });
+  }
+
+  void _showScreenshotRequestDialog(
+    ChatRepository repo,
+    String currentUserId,
+    String senderUsername,
+  ) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E1E1E),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text(
+          'Screenshot Permission Request',
+          style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          '$senderUsername is asking to take screenshots or screen-record your chat. Choose how long to allow it:',
+          style: const TextStyle(color: Color(0xFFCCCCCC), fontSize: 14),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Deny', style: TextStyle(color: Colors.white54)),
+          ),
+          for (final option in ScreenshotDurationOption.values)
+            TextButton(
+              onPressed: () async {
+                Navigator.of(ctx).pop();
+                await repo.screenshotPermissionService.grantPermission(
+                  currentUserId: currentUserId,
+                  partnerUsername: senderUsername,
+                  option: option,
+                );
+              },
+              child: Text(option.label, style: const TextStyle(color: Color(0xFF00E676))),
+            ),
+        ],
+      ),
+    );
   }
 
   @override
   void dispose() {
     _incomingCallSub?.cancel();
+    _screenshotReqSub?.cancel();
     super.dispose();
   }
 

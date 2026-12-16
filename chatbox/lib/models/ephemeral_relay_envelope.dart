@@ -623,6 +623,97 @@ class EphemeralRelayEnvelope {
   bool get isLoveSignal =>
       isLoveConnectionSignal || isLoveShareSignal || isCoupleFeatureSignal;
 
+  /// Create a sealed screenshot/screen-record permission request
+  factory EphemeralRelayEnvelope.screenshotRequest({
+    required String senderId,
+    required String recipientId,
+    DateTime? timestamp,
+    Duration ttl = const Duration(hours: 24),
+  }) {
+    final now = timestamp ?? DateTime.now().toUtc();
+    return EphemeralRelayEnvelope(
+      id: 'sig_ss_req_${senderId}_${now.millisecondsSinceEpoch}',
+      senderId: senderId,
+      recipientId: recipientId,
+      ciphertextPayload: jsonEncode({
+        'type': 'screenshot_request',
+        'sender': senderId,
+      }),
+      timestamp: now,
+      expiresAt: now.add(ttl),
+      envelopeType: 'screenshot_request',
+    );
+  }
+
+  /// Create a sealed screenshot/screen-record permission grant with optional expiry
+  factory EphemeralRelayEnvelope.screenshotGrant({
+    required String grantId,
+    required String senderId,
+    required String recipientId,
+    required String durationLabel,
+    DateTime? expiresAt,
+    DateTime? timestamp,
+    Duration ttl = const Duration(hours: 24),
+  }) {
+    final now = timestamp ?? DateTime.now().toUtc();
+    return EphemeralRelayEnvelope(
+      id: 'sig_ss_grant_${grantId}_${now.millisecondsSinceEpoch}',
+      senderId: senderId,
+      recipientId: recipientId,
+      ciphertextPayload: jsonEncode({
+        'type': 'screenshot_grant',
+        'grantId': grantId,
+        'durationLabel': durationLabel,
+        if (expiresAt != null) 'expiresAt': expiresAt.toUtc().toIso8601String(),
+      }),
+      timestamp: now,
+      expiresAt: now.add(ttl),
+      envelopeType: 'screenshot_grant',
+    );
+  }
+
+  /// Create a sealed screenshot/screen-record permission revoke signal
+  factory EphemeralRelayEnvelope.screenshotRevoke({
+    required String senderId,
+    required String recipientId,
+    DateTime? timestamp,
+    Duration ttl = const Duration(hours: 24),
+  }) {
+    final now = timestamp ?? DateTime.now().toUtc();
+    return EphemeralRelayEnvelope(
+      id: 'sig_ss_rev_${senderId}_${now.millisecondsSinceEpoch}',
+      senderId: senderId,
+      recipientId: recipientId,
+      ciphertextPayload: jsonEncode({'type': 'screenshot_revoke'}),
+      timestamp: now,
+      expiresAt: now.add(ttl),
+      envelopeType: 'screenshot_revoke',
+    );
+  }
+
+  /// Create a sealed screenshot attempt/capture alert
+  factory EphemeralRelayEnvelope.screenshotAlert({
+    required String senderId,
+    required String recipientId,
+    String event = 'attempt',
+    DateTime? timestamp,
+    Duration ttl = const Duration(hours: 24),
+  }) {
+    final now = timestamp ?? DateTime.now().toUtc();
+    return EphemeralRelayEnvelope(
+      id: 'sig_ss_alert_${senderId}_${now.millisecondsSinceEpoch}',
+      senderId: senderId,
+      recipientId: recipientId,
+      ciphertextPayload: jsonEncode({
+        'type': 'screenshot_alert',
+        'event': event,
+      }),
+      timestamp: now,
+      expiresAt: now.add(ttl),
+      envelopeType: 'screenshot_alert',
+    );
+  }
+
   /// Whether this envelope is a WebRTC call signaling packet
   bool get isCallSignal =>
       envelopeType == 'call_offer' ||
@@ -630,6 +721,13 @@ class EphemeralRelayEnvelope {
       envelopeType == 'call_ice' ||
       envelopeType == 'call_hangup' ||
       envelopeType == 'call_reject';
+
+  /// Whether this envelope is a screenshot/screen-record permission or alert signal
+  bool get isScreenshotSignal =>
+      envelopeType == 'screenshot_request' ||
+      envelopeType == 'screenshot_grant' ||
+      envelopeType == 'screenshot_revoke' ||
+      envelopeType == 'screenshot_alert';
 
   /// Whether this envelope is any control or signal envelope (not a standard chat message)
   bool get isSignalEnvelope =>
@@ -639,6 +737,7 @@ class EphemeralRelayEnvelope {
       isPresenceSignal ||
       isLoveSignal ||
       isCallSignal ||
+      isScreenshotSignal ||
       envelopeType != 'message' ||
       id.startsWith('sig_') ||
       id.startsWith('receipt_') ||
@@ -713,6 +812,14 @@ class EphemeralRelayEnvelope {
         resolvedType = 'call_hangup';
       } else if (id.startsWith('sig_call_reject_')) {
         resolvedType = 'call_reject';
+      } else if (id.startsWith('sig_ss_req_')) {
+        resolvedType = 'screenshot_request';
+      } else if (id.startsWith('sig_ss_grant_')) {
+        resolvedType = 'screenshot_grant';
+      } else if (id.startsWith('sig_ss_rev_')) {
+        resolvedType = 'screenshot_revoke';
+      } else if (id.startsWith('sig_ss_alert_')) {
+        resolvedType = 'screenshot_alert';
       }
     }
 

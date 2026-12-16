@@ -15,6 +15,7 @@ class ChatHeader extends StatelessWidget {
   final VoidCallback? onOpenMemories;
   final VoidCallback? onVoiceCall;
   final VoidCallback? onVideoCall;
+  final VoidCallback? onScreenshotOptions;
 
   const ChatHeader({
     super.key,
@@ -30,6 +31,7 @@ class ChatHeader extends StatelessWidget {
     this.onOpenMemories,
     this.onVoiceCall,
     this.onVideoCall,
+    this.onScreenshotOptions,
   });
 
   @override
@@ -44,6 +46,7 @@ class ChatHeader extends StatelessWidget {
     final hasMoreOptions = onShareConversation != null ||
         onOpenMemories != null ||
         onOpenCoupleSpace != null ||
+        onScreenshotOptions != null ||
         onSignOut != null;
 
     return SafeArea(
@@ -217,6 +220,9 @@ class ChatHeader extends StatelessWidget {
                       case 'share':
                         onShareConversation?.call();
                         break;
+                      case 'screenshot':
+                        onScreenshotOptions?.call();
+                        break;
                       case 'signout':
                         onSignOut?.call();
                         break;
@@ -253,6 +259,17 @@ class ChatHeader extends StatelessWidget {
                             Icon(Icons.share_outlined, color: AppTheme.rose, size: 18),
                             SizedBox(width: 10),
                             Text('Share chat', style: TextStyle(color: Colors.white, fontSize: 13)),
+                          ],
+                        ),
+                      ),
+                    if (onScreenshotOptions != null)
+                      const PopupMenuItem(
+                        value: 'screenshot',
+                        child: Row(
+                          children: [
+                            Icon(Icons.screenshot_monitor_outlined, color: Colors.white70, size: 18),
+                            SizedBox(width: 10),
+                            Text('Screenshot access', style: TextStyle(color: Colors.white, fontSize: 13)),
                           ],
                         ),
                       ),

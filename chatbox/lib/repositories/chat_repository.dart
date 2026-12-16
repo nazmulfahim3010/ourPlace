@@ -12,6 +12,7 @@ import 'package:chatbox/models/message.dart';
 import 'package:chatbox/repositories/conversation_repository.dart';
 import 'package:chatbox/services/call_service.dart';
 import 'package:chatbox/services/chat_service.dart';
+import 'package:chatbox/services/screenshot_permission_service.dart';
 import 'package:chatbox/services/conversation_sharing_service.dart';
 import 'package:chatbox/services/couple_features_service.dart';
 import 'package:chatbox/services/encryption_service.dart';
@@ -76,6 +77,9 @@ abstract class ChatRepository {
   // Voice & Video Calling (WebRTC over SealedBox)
   CallService get callService;
 
+  // Per-chat screenshot & screen-record permission control
+  ScreenshotPermissionService get screenshotPermissionService;
+
   // Active Relay Inbound Listener controls
   void startRelayListener(String currentUserId);
   void stopRelayListener();
@@ -99,6 +103,7 @@ class LocalChatRepository implements ChatRepository {
   final ConversationSharingService _conversationSharingService;
   final CoupleFeaturesService _coupleFeaturesService;
   final CallService _callService;
+  final ScreenshotPermissionService _screenshotPermissionService;
   String? _activeUserId;
 
   LocalChatRepository._({
@@ -115,6 +120,7 @@ class LocalChatRepository implements ChatRepository {
     required ConversationSharingService conversationSharingService,
     required CoupleFeaturesService coupleFeaturesService,
     required CallService callService,
+    required ScreenshotPermissionService screenshotPermissionService,
   })  : _database = database,
         _chatService = chatService,
         _encryptionService = encryptionService,
@@ -127,7 +133,8 @@ class LocalChatRepository implements ChatRepository {
         _loveConnectionService = loveConnectionService,
         _conversationSharingService = conversationSharingService,
         _coupleFeaturesService = coupleFeaturesService,
-        _callService = callService;
+        _callService = callService,
+        _screenshotPermissionService = screenshotPermissionService;
 
   /// Builds the repository so that every collaborator shares the SAME instances.
   /// In particular the sync service must receive the love-connection, sharing and
@@ -151,6 +158,7 @@ class LocalChatRepository implements ChatRepository {
     CoupleFeaturesService? coupleFeaturesService,
     ConversationRepository? conversationRepository,
     CallService? callService,
+    ScreenshotPermissionService? screenshotPermissionService,
   }) {
     final db = database ?? LocalDatabase();
     final chat = chatService ?? ChatService();
@@ -181,6 +189,8 @@ class LocalChatRepository implements ChatRepository {
           encryptionService: enc,
         );
     final call = callService ?? WebRtcCallService(chatService: chat);
+    final screenshotPerms =
+        screenshotPermissionService ?? ScreenshotPermissionService(chatService: chat);
     final sync = syncService ??
         DefaultSyncService(
           database: db,
@@ -194,6 +204,7 @@ class LocalChatRepository implements ChatRepository {
           conversationSharingService: sharing,
           coupleFeaturesService: couple,
           callService: call,
+          screenshotPermissionService: screenshotPerms,
         );
     final realtime = realtimeService ?? DefaultRealtimeService(chatService: chat);
 
@@ -211,11 +222,16 @@ class LocalChatRepository implements ChatRepository {
       conversationSharingService: sharing,
       coupleFeaturesService: couple,
       callService: call,
+      screenshotPermissionService: screenshotPerms,
     );
   }
 
   @override
   CallService get callService => _callService;
+
+  @override
+  ScreenshotPermissionService get screenshotPermissionService =>
+      _screenshotPermissionService;
 
   @override
   CoupleFeaturesService get coupleFeaturesService => _coupleFeaturesService;

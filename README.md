@@ -3,7 +3,7 @@
 > **Tagline:** *"The phones own the conversation. The server only helps the phones communicate."*  
 > **Target Framework:** Flutter (Dart 3.11+)  
 > **Design Aesthetic:** Minimalist High-Contrast Dark Mode (`#000000` pure black & `#383838` dark charcoal)  
-> **Current Progress:** **Metadata-Minimized Sealed Inbox, Real Image Sharing & E2EE WebRTC Calling Active!** (255/255 automated tests passing across 13 test files, 0 analyzer issues)
+> **Current Progress:** **Metadata-Minimized Sealed Inbox, Real Image Sharing, WebRTC Calling & Permission-Gated Screenshot Control Active!** (258/258 automated tests passing across 14 test files, 0 analyzer issues)
 
 ---
 
@@ -87,6 +87,8 @@ Jump directly to specific architectural diagrams inside [**`docs/diagram.md`**](
 - [**`hash_utils.dart`**](./chatbox/lib/core/utils/hash_utils.dart) — Cryptographic salt generation (32 bytes), SHA-256 verifiers, username validation
 - [**`call_service.dart`**](./chatbox/lib/services/call_service.dart) — Peer-to-peer WebRTC voice & video calling (`WebRtcCallService`) with `SealedBox` signaling
 - [**`background_keep_alive_service.dart`**](./chatbox/lib/services/background_keep_alive_service.dart) — Android `NestKeepAliveService` foreground bridge keeping RTDB listeners alive in sleep/background mode
+- [**`screen_security_service.dart`**](./chatbox/lib/services/screen_security_service.dart) — Dynamic Android `FLAG_SECURE` toggle controller
+- [**`screenshot_permission_service.dart`**](./chatbox/lib/services/screenshot_permission_service.dart) — Per-partner screenshot/screen-record permission requests, timed grants (10m–2h or until changed), revokes, and alerts
 - [**`sealed_box.dart`**](./chatbox/lib/core/utils/sealed_box.dart) — Authenticated sealed-sender box (`nest-seal-v1-sender` / `nest-seal-v1-body`)
 - [**`inbox_store.dart`**](./chatbox/lib/services/inbox_store.dart) — Per-recipient `/inbox/{uid}/{pushId}` store holding only `{c, x}`
 - [**`sealed_inbox_relay_service.dart`**](./chatbox/lib/services/sealed_inbox_relay_service.dart) — Metadata-minimized `RelayService` sealing every message and signal with `SealedBox`
@@ -122,6 +124,7 @@ Jump directly to specific architectural diagrams inside [**`docs/diagram.md`**](
 
 ### 📦 Domain Models (`lib/models/`)
 - [**`call_session.dart`**](./chatbox/lib/models/call_session.dart) — WebRTC call session state model (`CallState`, `CallSession`)
+- [**`screenshot_permission.dart`**](./chatbox/lib/models/screenshot_permission.dart) — `ScreenshotDurationOption`, `ScreenshotGrant`, and `ScreenshotAccessRequest` models
 - [**`user.dart`**](./chatbox/lib/models/user.dart) — Public anonymous User model
 - [**`user_account.dart`**](./chatbox/lib/models/user_account.dart) — Private account entity with salted credentials & recovery key verification logic
 - [**`security_log.dart`**](./chatbox/lib/models/security_log.dart) — Device-local security event audit model
@@ -154,9 +157,10 @@ Jump directly to specific architectural diagrams inside [**`docs/diagram.md`**](
 - [**`auth_gate_session_test.dart`**](./chatbox/test/auth/auth_gate_session_test.dart) — `AuthGate` session & auto-lock tests (5 tests)
 - [**`private_messaging_test.dart`**](./chatbox/test/private_messaging_test.dart) — 3-user private messaging isolation & directory-key priority tests (4 tests)
 - [**`call_and_image_sharing_test.dart`**](./chatbox/test/call_and_image_sharing_test.dart) — WebRTC call signaling routing & Spark-safe inline E2EE image sharing tests (3 tests)
+- [**`screenshot_permission_test.dart`**](./chatbox/test/screenshot_permission_test.dart) — Permission-gated screenshot request, timed grant, `FLAG_SECURE` toggle, revoke & alert tests (3 tests)
 - [**`info_hint_test.dart`**](./chatbox/test/info_hint_test.dart) — `InfoHint` widget tests (2 tests)
 - [**`fail_closed_encryption_test.dart`**](./chatbox/test/security/fail_closed_encryption_test.dart) — Fail-closed E2EE guarantee test (1 test)
-- **Total:** **255 / 255 passing tests** (`197` unit/integration + `58` widget tests) — see [`docs/testing.md`](./docs/testing.md)
+- **Total:** **258 / 258 passing tests** (`200` unit/integration + `58` widget tests) — see [`docs/testing.md`](./docs/testing.md)
 
 ---
 

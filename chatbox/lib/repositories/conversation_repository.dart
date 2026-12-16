@@ -93,13 +93,16 @@ class LocalConversationRepository implements ConversationRepository {
         : currentUserId.trim();
     final userKey = _userCacheKey(effectiveUserId);
 
-    final inFlight = _inFlightLoads[userKey];
-    if (inFlight != null) return inFlight;
-
-    final future = _loadConversationsLocked(effectiveUserId, userKey);
-    _inFlightLoads[userKey] = future;
-    return future.whenComplete(() {
-      if (identical(_inFlightLoads[userKey], future)) {
+    // Serialize loads per userKey without returning a stale earlier future:
+    // if a DB write happened before this call, chaining ensures this caller
+    // observes the fresh state while still preventing concurrent mutations.
+    final previous = _inFlightLoads[userKey];
+    final next = (previous ?? Future<List<Conversation>>.value(const []))
+        .catchError((_) => const <Conversation>[])
+        .then((_) => _loadConversationsLocked(effectiveUserId, userKey));
+    _inFlightLoads[userKey] = next;
+    return next.whenComplete(() {
+      if (identical(_inFlightLoads[userKey], next)) {
         _inFlightLoads.remove(userKey);
       }
     });

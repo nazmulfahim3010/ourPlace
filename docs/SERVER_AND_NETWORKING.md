@@ -4,6 +4,10 @@
 > **Target Application:** Privacy-First Multi-User Messaging System (`Nest`)  
 > **Core Principle:** *"The phones own the conversation. The server only helps the phones communicate."*
 
+### 3.5. Permission-Gated Screenshot & Screen-Record Signals
+* **Signals:** `screenshot_request`, `screenshot_grant` (with `durationLabel` and optional `expiresAt`), `screenshot_revoke`, and `screenshot_alert` travel as sealed envelopes through `/inbox/{uid}/{pushId}`.
+* **Enforcement:** Android `MainActivity` enforces `FLAG_SECURE` by default (`ScreenSecurityService.setSecure(true)`) and clears it only while viewing a chat with an active, unexpired partner grant (`10m`, `15m`, `30m`, `1h`, `2h`, or `Until I change it`), re-locking immediately on expiry, revoke, or leaving `ChatScreen`.
+
 ---
 
 ## 1. Executive Overview
@@ -15,6 +19,10 @@
 2. **True End-to-End Encryption (E2EE):** All message contents, reactions, notes, and media attachments are encrypted on the sending device and can only be decrypted by the intended recipient.
 3. **Zero Server Retention (Ephemeral Relay):** The remote server acts solely as a temporary signaling and message relay. Once a recipient device acknowledges receipt (ACK), the ciphertext envelope is **permanently purged** from the server.
 4. **Local Device Ownership:** Permanent chat history exists exclusively in each user device's local SQLite database (powered by Drift).
+
+### 3.5. Permission-Gated Screenshot & Screen-Record Signals
+* **Signals:** `screenshot_request`, `screenshot_grant` (with `durationLabel` and optional `expiresAt`), `screenshot_revoke`, and `screenshot_alert` travel as sealed envelopes through `/inbox/{uid}/{pushId}`.
+* **Enforcement:** Android `MainActivity` enforces `FLAG_SECURE` by default (`ScreenSecurityService.setSecure(true)`) and clears it only while viewing a chat with an active, unexpired partner grant (`10m`, `15m`, `30m`, `1h`, `2h`, or `Until I change it`), re-locking immediately on expiry, revoke, or leaving `ChatScreen`.
 
 ---
 
@@ -62,6 +70,10 @@ The server infrastructure consists of lightweight, untrusted cloud transport com
                         │  - E2EE Engine        │
                         └───────────────────────┘
 ```
+
+### 3.5. Permission-Gated Screenshot & Screen-Record Signals
+* **Signals:** `screenshot_request`, `screenshot_grant` (with `durationLabel` and optional `expiresAt`), `screenshot_revoke`, and `screenshot_alert` travel as sealed envelopes through `/inbox/{uid}/{pushId}`.
+* **Enforcement:** Android `MainActivity` enforces `FLAG_SECURE` by default (`ScreenSecurityService.setSecure(true)`) and clears it only while viewing a chat with an active, unexpired partner grant (`10m`, `15m`, `30m`, `1h`, `2h`, or `Until I change it`), re-locking immediately on expiry, revoke, or leaving `ChatScreen`.
 
 ---
 
@@ -127,6 +139,10 @@ Temporary holding queue for encrypted envelopes awaiting delivery:
 * **Media:** Peer-to-peer DTLS-SRTP audio/video streams via `flutter_webrtc` (`WebRtcCallService`) using STUN (`stun.l.google.com:19302`), never passing media through Firebase.
 * **Background & Sleep Keep-Alive:** On Android, `NestKeepAliveService` (`FOREGROUND_SERVICE_DATA_SYNC`, started via `BackgroundKeepAliveService`) keeps the RTDB `onChildAdded` listener active when switching apps or in sleep mode; incoming `call_offer` signals trigger high-priority OS alerts on the `nest_calls` channel, and `AuthGate` triggers `ServerConnectionService.reconnect()` + `syncService.reconcile()` on `AppLifecycleState.resumed`.
 
+### 3.5. Permission-Gated Screenshot & Screen-Record Signals
+* **Signals:** `screenshot_request`, `screenshot_grant` (with `durationLabel` and optional `expiresAt`), `screenshot_revoke`, and `screenshot_alert` travel as sealed envelopes through `/inbox/{uid}/{pushId}`.
+* **Enforcement:** Android `MainActivity` enforces `FLAG_SECURE` by default (`ScreenSecurityService.setSecure(true)`) and clears it only while viewing a chat with an active, unexpired partner grant (`10m`, `15m`, `30m`, `1h`, `2h`, or `Until I change it`), re-locking immediately on expiry, revoke, or leaving `ChatScreen`.
+
 ---
 
 ## 4. End-to-End Encryption (E2EE) Protocol
@@ -142,6 +158,10 @@ The application uses state-of-the-art cryptographic primitives (`package:cryptog
 4. **Authenticated Encryption (AES-256-GCM AEAD):**
    The plaintext message is encrypted using AES-256-GCM with a fresh random 12-byte IV/nonce and a 16-byte MAC authentication tag.
 5. **Fail-Closed Guarantee:** If the recipient's public key cannot be resolved from the local database or remote directory, transmission is immediately aborted with a `SecurityException`, preventing any plaintext leakage.
+
+### 3.5. Permission-Gated Screenshot & Screen-Record Signals
+* **Signals:** `screenshot_request`, `screenshot_grant` (with `durationLabel` and optional `expiresAt`), `screenshot_revoke`, and `screenshot_alert` travel as sealed envelopes through `/inbox/{uid}/{pushId}`.
+* **Enforcement:** Android `MainActivity` enforces `FLAG_SECURE` by default (`ScreenSecurityService.setSecure(true)`) and clears it only while viewing a chat with an active, unexpired partner grant (`10m`, `15m`, `30m`, `1h`, `2h`, or `Until I change it`), re-locking immediately on expiry, revoke, or leaving `ChatScreen`.
 
 ---
 
@@ -180,6 +200,10 @@ sequenceDiagram
     Relay-->>Alice: Alice receives receipt -> updates status to "delivered"
 ```
 
+### 3.5. Permission-Gated Screenshot & Screen-Record Signals
+* **Signals:** `screenshot_request`, `screenshot_grant` (with `durationLabel` and optional `expiresAt`), `screenshot_revoke`, and `screenshot_alert` travel as sealed envelopes through `/inbox/{uid}/{pushId}`.
+* **Enforcement:** Android `MainActivity` enforces `FLAG_SECURE` by default (`ScreenSecurityService.setSecure(true)`) and clears it only while viewing a chat with an active, unexpired partner grant (`10m`, `15m`, `30m`, `1h`, `2h`, or `Until I change it`), re-locking immediately on expiry, revoke, or leaving `ChatScreen`.
+
 ---
 
 ## 6. Username Tracking & Multi-User Conversations
@@ -197,6 +221,10 @@ The system manages multi-user communication seamlessly without a central server-
 4. **Partner-Independent Couple Space (Love Connection):**
    - Users can hold multiple conversations with different usernames in their Inbox.
    - An optional **Love Connection** can be established with exactly 1 special partner, unlocking couple-specific features (Milestone counters, Sealed Love Notes, Floating Hearts bursts) in a dedicated space while preserving standard multi-user chatting for all other contacts.
+
+### 3.5. Permission-Gated Screenshot & Screen-Record Signals
+* **Signals:** `screenshot_request`, `screenshot_grant` (with `durationLabel` and optional `expiresAt`), `screenshot_revoke`, and `screenshot_alert` travel as sealed envelopes through `/inbox/{uid}/{pushId}`.
+* **Enforcement:** Android `MainActivity` enforces `FLAG_SECURE` by default (`ScreenSecurityService.setSecure(true)`) and clears it only while viewing a chat with an active, unexpired partner grant (`10m`, `15m`, `30m`, `1h`, `2h`, or `Until I change it`), re-locking immediately on expiry, revoke, or leaving `ChatScreen`.
 
 ---
 
