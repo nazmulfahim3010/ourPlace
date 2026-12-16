@@ -125,6 +125,7 @@ Temporary holding queue for encrypted envelopes awaiting delivery:
 ### 3.4. E2EE Voice & Video Calling (WebRTC over `SealedBox`)
 * **Signaling:** SDP offers/answers, ICE candidates, hangup, and reject signals (`call_offer`, `call_answer`, `call_ice`, `call_hangup`, `call_reject`, 60s TTL) travel through `/inbox/{uid}/{pushId}` wrapped in `SealedBox`.
 * **Media:** Peer-to-peer DTLS-SRTP audio/video streams via `flutter_webrtc` (`WebRtcCallService`) using STUN (`stun.l.google.com:19302`), never passing media through Firebase.
+* **Background & Sleep Keep-Alive:** On Android, `NestKeepAliveService` (`FOREGROUND_SERVICE_DATA_SYNC`, started via `BackgroundKeepAliveService`) keeps the RTDB `onChildAdded` listener active when switching apps or in sleep mode; incoming `call_offer` signals trigger high-priority OS alerts on the `nest_calls` channel, and `AuthGate` triggers `ServerConnectionService.reconnect()` + `syncService.reconcile()` on `AppLifecycleState.resumed`.
 
 ---
 

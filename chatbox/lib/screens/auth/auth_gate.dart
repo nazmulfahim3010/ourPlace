@@ -6,6 +6,8 @@ import 'package:chatbox/models/user.dart';
 import 'package:chatbox/repositories/auth_repository.dart';
 import 'package:chatbox/repositories/chat_repository.dart';
 import 'package:chatbox/services/app_lock_service.dart';
+import 'package:chatbox/services/background_keep_alive_service.dart';
+import 'package:chatbox/services/server_connection_service.dart';
 import 'package:chatbox/screens/auth/app_lock_screen.dart';
 import 'package:chatbox/screens/auth/auth_screen.dart';
 import 'package:chatbox/screens/home_screen.dart';
@@ -41,6 +43,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   StreamSubscription<bool>? _lockStateSub;
   bool? _isPasscodeConfigured;
   String? _lastUserId;
+  String? _lastActiveUsername;
   DateTime? _backgroundedAt;
 
   @override
@@ -152,6 +155,13 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
             DateTime.now().difference(leftAt) >= widget.lockGracePeriod) {
           _appLockService.lockApp();
         }
+        // Recover RTDB socket & drain any envelopes missed during Doze/sleep.
+        ServerConnectionService.instance.reconnect();
+        final activeUser = _lastActiveUsername;
+        if (activeUser != null && activeUser.isNotEmpty) {
+          _chatRepository.startRelayListener(activeUser);
+          _chatRepository.syncService.reconcile(currentUserId: activeUser);
+        }
         break;
       case AppLifecycleState.inactive:
       case AppLifecycleState.detached:
@@ -185,6 +195,8 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
 
         // Clean up pushed routes and lock device state upon user sign out
         if (_lastUserId != null && user == null) {
+          _lastActiveUsername = null;
+          BackgroundKeepAliveService.stop();
           _appLockService.lockApp();
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && Navigator.of(context).canPop()) {
@@ -199,6 +211,8 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
             final activeUser = user.username.isNotEmpty
                 ? user.username
                 : user.id;
+            _lastActiveUsername = activeUser;
+            BackgroundKeepAliveService.start();
             _chatRepository.startRelayListener(activeUser);
             _chatRepository.syncService.reconcile(currentUserId: activeUser);
             WidgetsBinding.instance.addPostFrameCallback((_) {

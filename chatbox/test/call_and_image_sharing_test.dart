@@ -12,6 +12,7 @@ import 'package:chatbox/services/encryption_service.dart';
 import 'package:chatbox/services/inbox_store.dart';
 import 'package:chatbox/services/media_relay_service.dart';
 import 'package:chatbox/services/media_storage_service.dart';
+import 'package:chatbox/services/notification_service.dart';
 import 'package:chatbox/services/sealed_inbox_relay_service.dart';
 import 'package:chatbox/services/secure_storage_service.dart';
 import 'package:chatbox/services/user_directory_service.dart';
@@ -90,11 +91,14 @@ void main() {
     final aliceRelay = SealedInboxRelayService(store: store, encryption: aliceEnc, directory: directory);
     final bobRelay = SealedInboxRelayService(store: store, encryption: bobEnc, directory: directory);
     final bobDb = LocalDatabase(database: AppDatabase(NativeDatabase.memory()));
+    final bobNotif = DefaultNotificationService();
+    bobNotif.displayedAlerts.clear();
     final bobCall = WebRtcCallService(chatService: ChatService(relayService: bobRelay));
     final bobRepo = LocalChatRepository(
       database: bobDb,
       chatService: ChatService(relayService: bobRelay),
       encryptionService: bobEnc,
+      notificationService: bobNotif,
       callService: bobCall,
     );
 
@@ -109,6 +113,8 @@ void main() {
     await bobRepo.syncPendingRelayMessages('@bob');
     expect(bobCall.currentSession?.callId, 'call_42');
     expect(bobCall.currentSession?.state, CallState.incomingRinging);
+    expect(bobNotif.displayedAlerts, isNotEmpty);
+    expect(bobNotif.displayedAlerts.last['body'], contains('call'));
     expect(await bobRepo.getMessages('@alice', currentUserId: '@bob'), isEmpty);
 
     await aliceRelay.enqueueMessage(EphemeralRelayEnvelope.callHangup(

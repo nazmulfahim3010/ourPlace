@@ -330,6 +330,18 @@ class DefaultSyncService implements SyncService {
       return null;
     } else if (envelope.isCallSignal) {
       await _callService?.handleInboundCallEnvelope(envelope);
+      if (envelope.envelopeType == 'call_offer') {
+        try {
+          final data = jsonDecode(envelope.ciphertextPayload) as Map<String, dynamic>;
+          final isVideo = data['isVideo'] as bool? ?? false;
+          final callId = data['callId'] as String?;
+          await _notificationService?.showIncomingCallAlert(
+            callerUsername: envelope.senderId,
+            isVideo: isVideo,
+            callId: callId,
+          );
+        } catch (_) {}
+      }
       await ackEnvelope();
       return null;
     } else if (envelope.isTypingSignal) {

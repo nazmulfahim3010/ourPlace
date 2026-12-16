@@ -86,6 +86,7 @@ Jump directly to specific architectural diagrams inside [**`docs/diagram.md`**](
 - [**`recovery_key_utils.dart`**](./chatbox/lib/core/utils/recovery_key_utils.dart) — BIP-39 12-word recovery mnemonic generator, validator, normalizer, and verifier
 - [**`hash_utils.dart`**](./chatbox/lib/core/utils/hash_utils.dart) — Cryptographic salt generation (32 bytes), SHA-256 verifiers, username validation
 - [**`call_service.dart`**](./chatbox/lib/services/call_service.dart) — Peer-to-peer WebRTC voice & video calling (`WebRtcCallService`) with `SealedBox` signaling
+- [**`background_keep_alive_service.dart`**](./chatbox/lib/services/background_keep_alive_service.dart) — Android `NestKeepAliveService` foreground bridge keeping RTDB listeners alive in sleep/background mode
 - [**`sealed_box.dart`**](./chatbox/lib/core/utils/sealed_box.dart) — Authenticated sealed-sender box (`nest-seal-v1-sender` / `nest-seal-v1-body`)
 - [**`inbox_store.dart`**](./chatbox/lib/services/inbox_store.dart) — Per-recipient `/inbox/{uid}/{pushId}` store holding only `{c, x}`
 - [**`sealed_inbox_relay_service.dart`**](./chatbox/lib/services/sealed_inbox_relay_service.dart) — Metadata-minimized `RelayService` sealing every message and signal with `SealedBox`
