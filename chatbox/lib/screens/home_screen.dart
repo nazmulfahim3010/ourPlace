@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:chatbox/main.dart';
+import 'package:chatbox/models/call_session.dart';
 import 'package:chatbox/models/user.dart';
 import 'package:chatbox/repositories/auth_repository.dart';
 import 'package:chatbox/repositories/chat_repository.dart';
 import 'package:chatbox/repositories/conversation_repository.dart';
 import 'package:chatbox/core/theme/app_theme.dart';
+import 'package:chatbox/screens/call/call_screen.dart';
 import 'package:chatbox/screens/inbox/inbox_screen.dart';
 import 'package:chatbox/screens/profile/profile_screen.dart';
 
@@ -37,6 +40,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   String? _syncedUser;
+  StreamSubscription<CallSession?>? _incomingCallSub;
+  String? _shownIncomingCallId;
 
   ChatRepository _chatRepo(BuildContext context) =>
       widget.chatRepository ?? AppScope.maybeOf(context)?.chatRepository ?? LocalChatRepository();
@@ -61,6 +66,30 @@ class _HomeScreenState extends State<HomeScreen> {
     // startRelayListener is idempotent per user; AuthGate may have started it.
     repo.startRelayListener(activeUser);
     repo.syncService.reconcile(currentUserId: activeUser);
+
+    _incomingCallSub?.cancel();
+    _incomingCallSub = repo.callService.sessionStream.listen((session) {
+      if (!mounted || session == null) return;
+      if (session.state == CallState.incomingRinging &&
+          session.callId != _shownIncomingCallId) {
+        _shownIncomingCallId = session.callId;
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => CallScreen(
+              callService: repo.callService,
+              partnerName: session.callerUsername,
+              currentUsername: activeUser,
+            ),
+          ),
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _incomingCallSub?.cancel();
+    super.dispose();
   }
 
   int _tab = 0;

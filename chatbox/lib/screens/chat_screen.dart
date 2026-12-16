@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:chatbox/main.dart';
 import 'package:chatbox/core/constants/app_constants.dart';
 import 'package:chatbox/core/utils/hash_utils.dart';
@@ -20,6 +21,7 @@ import 'package:chatbox/widgets/chat_input_field.dart';
 import 'package:chatbox/widgets/love_code_sheet.dart';
 import 'package:chatbox/core/theme/app_theme.dart';
 import 'package:chatbox/widgets/top_notification_banner.dart';
+import 'package:chatbox/screens/call/call_screen.dart';
 import 'package:chatbox/screens/couple/couple_milestones_screen.dart';
 import 'package:chatbox/screens/memories/shared_memories_screen.dart';
 
@@ -381,6 +383,42 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _pickAndStageImage(ImageSource source) async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: source,
+        maxWidth: 1080,
+        maxHeight: 1080,
+        imageQuality: 65,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      final fileName = picked.name.isNotEmpty
+          ? picked.name
+          : 'Photo_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      setState(() {
+        _pendingAttachment = MediaAttachment(
+          id: IdUtils.newId('img'),
+          type: MessageType.image,
+          fileName: fileName,
+          mimeType: 'image/jpeg',
+          fileSizeBytes: bytes.length,
+        );
+        _pendingAttachmentBytes = bytes;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not pick image: $e'),
+          backgroundColor: const Color(0xFF383838),
+        ),
+      );
+    }
+  }
+
   void _openAttachmentOptions() {
     showModalBottomSheet(
       context: context,
@@ -405,22 +443,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               const SizedBox(height: 16),
               ListTile(
                 leading: const Icon(Icons.photo_library_outlined, color: AppTheme.rose),
-                title: const Text('Send Romantic Sunset Photo', style: TextStyle(color: Colors.white)),
-                subtitle: const Text('Encrypted', style: TextStyle(color: Color(0xFFAAAAAA), fontSize: 12)),
-                onTap: () async {
+                title: const Text('Choose Photo from Gallery', style: TextStyle(color: Colors.white)),
+                subtitle: const Text('Encrypted end-to-end', style: TextStyle(color: Color(0xFFAAAAAA), fontSize: 12)),
+                onTap: () {
                   Navigator.of(ctx).pop();
-                  final sampleBytes = await _chatRepository.mediaStorageService
-                      .generateSampleMediaBytes(MessageType.image);
-                  setState(() {
-                    _pendingAttachment = MediaAttachment(
-                      id: IdUtils.newId('img'),
-                      type: MessageType.image,
-                      fileName: 'Sunset_Memory_${DateTime.now().hour}${DateTime.now().minute}.png',
-                      mimeType: 'image/png',
-                      fileSizeBytes: sampleBytes.length,
-                    );
-                    _pendingAttachmentBytes = sampleBytes;
-                  });
+                  _pickAndStageImage(ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined, color: AppTheme.rose),
+                title: const Text('Take Photo', style: TextStyle(color: Colors.white)),
+                subtitle: const Text('Encrypted end-to-end', style: TextStyle(color: Color(0xFFAAAAAA), fontSize: 12)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _pickAndStageImage(ImageSource.camera);
                 },
               ),
               ListTile(
@@ -569,6 +605,35 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _startCall({required bool isVideo}) async {
+    final callService = _chatRepository.callService;
+    try {
+      await callService.startCall(
+        currentUserId: _currentUserId,
+        partnerId: widget.partnerId,
+        isVideo: isVideo,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => CallScreen(
+            callService: callService,
+            partnerName: widget.partnerName,
+            currentUsername: _currentUsername,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not start call: $e'),
+          backgroundColor: const Color(0xFF383838),
+        ),
+      );
+    }
+  }
+
   void _openMemories() {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -660,6 +725,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               onShareConversation: isLovePartner ? _handleShareConversation : null,
               onOpenMemories: _openMemories,
               onOpenCoupleSpace: isLovePartner ? _openCoupleSpace : null,
+              onVoiceCall: () => _startCall(isVideo: false),
+              onVideoCall: () => _startCall(isVideo: true),
               onSignOut: widget.authRepository != null
                   ? () async {
                       AppScope.maybeOf(context)?.appLockService.lockApp();

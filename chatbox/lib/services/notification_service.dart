@@ -123,6 +123,13 @@ abstract class NotificationService {
     bool? isDiscreet,
   });
 
+  /// Displays a high-priority OS-level incoming call alert (channel `nest_calls`).
+  Future<void> showIncomingCallAlert({
+    required String callerUsername,
+    required bool isVideo,
+    String? callId,
+  });
+
   /// Processes a silent wake-up signal from FCM/APNs and triggers message synchronization.
   Future<void> handleSilentWakeup(
     PushWakeupSignal signal, {
@@ -204,6 +211,14 @@ class DefaultNotificationService implements NotificationService {
           importance: Importance.high,
         );
         await androidPlugin.createNotificationChannel(channel);
+
+        const callChannel = AndroidNotificationChannel(
+          'nest_calls',
+          'Incoming Calls',
+          description: 'End-to-end encrypted voice and video call alerts',
+          importance: Importance.max,
+        );
+        await androidPlugin.createNotificationChannel(callChannel);
 
         // Request POST_NOTIFICATIONS permission on Android 13+ (API 33+)
         await androidPlugin.requestNotificationsPermission();
@@ -338,6 +353,71 @@ class DefaultNotificationService implements NotificationService {
       }
     } catch (e) {
       debugPrint('DefaultNotificationService: showLocalAlert outer error (handled safely): $e');
+    }
+  }
+
+  @override
+  Future<void> showIncomingCallAlert({
+    required String callerUsername,
+    required bool isVideo,
+    String? callId,
+  }) async {
+    try {
+      if (!_settings.enabled) return;
+
+      final discreet = _settings.hidePreviewOnLockScreen || _settings.hideSenderIdentity;
+      final displayTitle = discreet ? 'Nest' : callerUsername;
+      final displayBody = discreet
+          ? 'Incoming encrypted call'
+          : (isVideo ? 'Incoming encrypted video call' : 'Incoming encrypted voice call');
+
+      final alertData = {
+        'title': displayTitle,
+        'body': displayBody,
+        'conversationId': callerUsername,
+        'isDiscreet': discreet,
+        'timestamp': DateTime.now().millisecondsSinceEpoch,
+      };
+      displayedAlerts.add(alertData);
+      if (!_displayedController.isClosed) {
+        _displayedController.add(alertData);
+      }
+
+      if (AppEnvironment.isProduction) {
+        try {
+          const androidDetails = AndroidNotificationDetails(
+            'nest_calls',
+            'Incoming Calls',
+            channelDescription: 'End-to-end encrypted voice and video call alerts',
+            importance: Importance.max,
+            priority: Priority.max,
+            category: AndroidNotificationCategory.call,
+            icon: '@mipmap/ic_launcher',
+          );
+          const darwinDetails = DarwinNotificationDetails(
+            presentAlert: true,
+            presentBadge: true,
+            presentSound: true,
+          );
+          const details = NotificationDetails(
+            android: androidDetails,
+            iOS: darwinDetails,
+            macOS: darwinDetails,
+          );
+          final notifId = (callId ?? callerUsername).hashCode;
+          await _localNotifications.show(
+            id: notifId,
+            title: displayTitle,
+            body: displayBody,
+            notificationDetails: details,
+            payload: callerUsername,
+          );
+        } catch (e) {
+          debugPrint('DefaultNotificationService: call alert error (handled safely): $e');
+        }
+      }
+    } catch (e) {
+      debugPrint('DefaultNotificationService: showIncomingCallAlert outer error: $e');
     }
   }
 

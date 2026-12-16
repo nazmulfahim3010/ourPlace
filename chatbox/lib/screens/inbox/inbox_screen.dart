@@ -63,6 +63,7 @@ class _InboxScreenState extends State<InboxScreen> {
   String _searchQuery = '';
   User? _resolvedCurrentUser;
   String? _subscribedUserId;
+  String? _relayReconciledUserId;
 
   String get _activeUserId =>
       widget.currentUser?.username ??
@@ -206,9 +207,12 @@ class _InboxScreenState extends State<InboxScreen> {
           _subscribeUserStreams();
           await _loadConversations();
         }
-        try {
-          await _chatRepository.syncService.reconcile(currentUserId: resolvedId);
-        } catch (_) {}
+        if (_relayReconciledUserId != resolvedId) {
+          _relayReconciledUserId = resolvedId;
+          try {
+            await _chatRepository.syncService.reconcile(currentUserId: resolvedId);
+          } catch (_) {}
+        }
       }
     } catch (_) {}
   }
@@ -226,11 +230,16 @@ class _InboxScreenState extends State<InboxScreen> {
   }
 
   void _applySearchFilter() {
+    final seenIds = <String>{};
+    final unique = <Conversation>[
+      for (final c in _allConversations)
+        if (seenIds.add(c.id)) c,
+    ];
     final query = _searchQuery.trim().toLowerCase();
     if (query.isEmpty) {
-      _filteredConversations = _allConversations;
+      _filteredConversations = unique;
     } else {
-      _filteredConversations = _allConversations.where((c) {
+      _filteredConversations = unique.where((c) {
         final nameMatch = c.partner.displayName.toLowerCase().contains(query);
         final usernameMatch = c.partner.username.toLowerCase().contains(query);
         final messageMatch = c.lastMessage?.text.toLowerCase().contains(query) ?? false;

@@ -3,7 +3,7 @@
 > **Tagline:** *"The phones own the conversation. The server only helps the phones communicate."*  
 > **Target Framework:** Flutter (Dart 3.11+)  
 > **Design Aesthetic:** Minimalist High-Contrast Dark Mode (`#000000` pure black & `#383838` dark charcoal)  
-> **Current Progress:** **Phase 19 Completed — All Roadmap Phases Complete + Production Cloud Relay & Store Compliance Active!** (178/178 automated tests passing, 0 analyzer issues)
+> **Current Progress:** **Metadata-Minimized Sealed Inbox, Real Image Sharing & E2EE WebRTC Calling Active!** (255/255 automated tests passing across 13 test files, 0 analyzer issues)
 
 ---
 
@@ -54,7 +54,9 @@ Jump directly to specific architectural diagrams inside [**`docs/diagram.md`**](
 ### 📱 Screens (`lib/screens/`)
 - [**`home_screen.dart`**](./chatbox/lib/screens/home_screen.dart) — Main authenticated shell hosting Inbox and Profile navigation
 - [**`inbox_screen.dart`**](./chatbox/lib/screens/inbox/inbox_screen.dart) — Inbox with real-time search, Love Connection section, and conversations list
-- [**`chat_screen.dart`**](./chatbox/lib/screens/chat_screen.dart) — Conversation view with FloatingHeartsOverlay, SQLite persistence, media attachments, voice notes, reactions, and "Send luv"
+- [**`discover_users_screen.dart`**](./chatbox/lib/screens/discover/discover_users_screen.dart) — Exact `@username` discovery screen (no user listing/enumeration)
+- [**`chat_screen.dart`**](./chatbox/lib/screens/chat_screen.dart) — Conversation view with FloatingHeartsOverlay, SQLite persistence, gallery/camera photo sharing, voice notes, voice/video calls, reactions, and "Send luv"
+- [**`call_screen.dart`**](./chatbox/lib/screens/call/call_screen.dart) — Minimalist dark-mode E2EE WebRTC voice & video call screen (incoming ring, mute, speaker, flip camera)
 - [**`profile_screen.dart`**](./chatbox/lib/screens/profile/profile_screen.dart) — User profile card, Love Connection Card with "Open Couple Space ❤️", Security & Passcode, Recovery Key backup, Privacy toggles & Audit Log
 - [**`couple_milestones_screen.dart`**](./chatbox/lib/screens/couple/couple_milestones_screen.dart) — Relationship timeline, "Together Since" duration counter, anniversary countdown, and milestone achievement badges
 - [**`love_notes_screen.dart`**](./chatbox/lib/screens/couple/love_notes_screen.dart) — Dedicated space for sealed love letters / couple notes with unsealing dialog and compose modal
@@ -83,7 +85,14 @@ Jump directly to specific architectural diagrams inside [**`docs/diagram.md`**](
 - [**`crypto_key_utils.dart`**](./chatbox/lib/core/utils/crypto_key_utils.dart) — X25519 key exchange, HKDF-SHA256 derivation, text & binary AES-256-GCM AEAD, and 6-digit OTC generator
 - [**`recovery_key_utils.dart`**](./chatbox/lib/core/utils/recovery_key_utils.dart) — BIP-39 12-word recovery mnemonic generator, validator, normalizer, and verifier
 - [**`hash_utils.dart`**](./chatbox/lib/core/utils/hash_utils.dart) — Cryptographic salt generation (32 bytes), SHA-256 verifiers, username validation
-- [**`encryption_service.dart`**](./chatbox/lib/services/encryption_service.dart) — StandardE2EEEncryptionService (X25519 + AES-256-GCM) with hardware key storage
+- [**`call_service.dart`**](./chatbox/lib/services/call_service.dart) — Peer-to-peer WebRTC voice & video calling (`WebRtcCallService`) with `SealedBox` signaling
+- [**`background_keep_alive_service.dart`**](./chatbox/lib/services/background_keep_alive_service.dart) — Android `NestKeepAliveService` foreground bridge keeping RTDB listeners alive in sleep/background mode
+- [**`sealed_box.dart`**](./chatbox/lib/core/utils/sealed_box.dart) — Authenticated sealed-sender box (`nest-seal-v1-sender` / `nest-seal-v1-body`)
+- [**`inbox_store.dart`**](./chatbox/lib/services/inbox_store.dart) — Per-recipient `/inbox/{uid}/{pushId}` store holding only `{c, x}`
+- [**`sealed_inbox_relay_service.dart`**](./chatbox/lib/services/sealed_inbox_relay_service.dart) — Metadata-minimized `RelayService` sealing every message and signal with `SealedBox`
+- [**`user_directory_service.dart`**](./chatbox/lib/services/user_directory_service.dart) — Exact-lookup `@username` public key directory (`/directory/{username}`)
+- [**`server_connection_service.dart`**](./chatbox/lib/services/server_connection_service.dart) — Monitors RTDB `.info/connected` and Firebase Auth connectivity
+- [**`encryption_service.dart`**](./chatbox/lib/services/encryption_service.dart) — StandardE2EEEncryptionService (X25519 + AES-256-GCM + `seal`/`open`) with hardware key storage
 - [**`couple_features_service.dart`**](./chatbox/lib/services/couple_features_service.dart) — Synchronized real-time luv bursts, emoji reactions, and love notes management service
 - [**`love_connection_service.dart`**](./chatbox/lib/services/love_connection_service.dart) — 1-to-1 couple connection management (invariant enforcement, handshake, unlinking)
 - [**`conversation_sharing_service.dart`**](./chatbox/lib/services/conversation_sharing_service.dart) — One-Time Love Code generator, 60s ticker, single-use replay protection, and E2EE conversation transfer bundle dispatch
@@ -108,10 +117,11 @@ Jump directly to specific architectural diagrams inside [**`docs/diagram.md`**](
 
 ### 💾 Local Database & Persistence (`lib/database/`)
 - [**`local_database.dart`**](./chatbox/lib/database/local_database.dart) — Singleton database manager with reactive queries, recovery keys, message deduplication, reactions, and LoveNotes CRUD
-- [**`app_database.dart`**](./chatbox/lib/database/app_database.dart) — Drift SQLite schema v6 (`Messages` with reactions, `UserAccounts`, `SecurityLogs`, `LoveConnections`, and `LoveNotes` tables)
+- [**`app_database.dart`**](./chatbox/lib/database/app_database.dart) — Drift SQLite schema v7 (`Messages` with reactions & composite index, `UserAccounts`, `SecurityLogs`, `LoveConnections`, and `LoveNotes` tables)
 - [**`app_database.g.dart`**](./chatbox/lib/database/app_database.g.dart) — Generated Drift database code
 
 ### 📦 Domain Models (`lib/models/`)
+- [**`call_session.dart`**](./chatbox/lib/models/call_session.dart) — WebRTC call session state model (`CallState`, `CallSession`)
 - [**`user.dart`**](./chatbox/lib/models/user.dart) — Public anonymous User model
 - [**`user_account.dart`**](./chatbox/lib/models/user_account.dart) — Private account entity with salted credentials & recovery key verification logic
 - [**`security_log.dart`**](./chatbox/lib/models/security_log.dart) — Device-local security event audit model
@@ -133,7 +143,20 @@ Jump directly to specific architectural diagrams inside [**`docs/diagram.md`**](
 - [**`app_exception.dart`**](./chatbox/lib/core/errors/app_exception.dart) — Centralized exception hierarchy (SecurityException, StorageException, ConversationSharingException)
 
 ### 🧪 Automated Tests (`test/`)
-- [**`widget_test.dart`**](./chatbox/test/widget_test.dart) — Complete test suite with 165 passing unit, crypto, security, relay, media, love connection, conversation sharing, couple features, and widget tests (100% pass rate)
+- [**`widget_test.dart`**](./chatbox/test/widget_test.dart) — Core unit & widget test suite (184 tests)
+- [**`sealed_inbox_relay_test.dart`**](./chatbox/test/sealed_inbox_relay_test.dart) — Sealed-sender inbox & sender verification tests (20 tests)
+- [**`sealed_box_test.dart`**](./chatbox/test/sealed_box_test.dart) — `SealedBox` cryptographic sealing & tamper tests (7 tests)
+- [**`multi_device_trial_test.dart`**](./chatbox/test/multi_device_trial_test.dart) — Multi-device key resolution & multi-user messaging tests (7 tests)
+- [**`scale_10k_integration_test.dart`**](./chatbox/test/scale_10k_integration_test.dart) — 10k-scale directory & concurrency integration tests (7 tests)
+- [**`inbox_store_test.dart`**](./chatbox/test/inbox_store_test.dart) — `InMemoryInboxStore` tests (5 tests)
+- [**`conversation_sharing_and_notifications_test.dart`**](./chatbox/test/conversation_sharing_and_notifications_test.dart) — Shared conversation visibility & background notification tests (5 tests)
+- [**`server_connection_test.dart`**](./chatbox/test/server_connection_test.dart) — `ServerConnectionService` & connectivity UI tests (5 tests)
+- [**`auth_gate_session_test.dart`**](./chatbox/test/auth/auth_gate_session_test.dart) — `AuthGate` session & auto-lock tests (5 tests)
+- [**`private_messaging_test.dart`**](./chatbox/test/private_messaging_test.dart) — 3-user private messaging isolation & directory-key priority tests (4 tests)
+- [**`call_and_image_sharing_test.dart`**](./chatbox/test/call_and_image_sharing_test.dart) — WebRTC call signaling routing & Spark-safe inline E2EE image sharing tests (3 tests)
+- [**`info_hint_test.dart`**](./chatbox/test/info_hint_test.dart) — `InfoHint` widget tests (2 tests)
+- [**`fail_closed_encryption_test.dart`**](./chatbox/test/security/fail_closed_encryption_test.dart) — Fail-closed E2EE guarantee test (1 test)
+- **Total:** **255 / 255 passing tests** (`197` unit/integration + `58` widget tests) — see [`docs/testing.md`](./docs/testing.md)
 
 ---
 
@@ -147,7 +170,7 @@ cd chatbox
 # Check code health & analyze linting (0 issues)
 flutter analyze
 
-# Run the complete automated test suite (147 tests)
+# Run the complete automated test suite (255 tests)
 flutter test
 
 # Generate Drift database code (if schema changes)

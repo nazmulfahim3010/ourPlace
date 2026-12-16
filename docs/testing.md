@@ -1,6 +1,6 @@
 # Testing Inventory, Types & Timeline (`ourPlace` / `chatbox`)
 
-Last verified: **2026-12-07** (`flutter analyze --no-pub`: **No issues found!**, `flutter test --no-pub`: **215 / 215 passed**, 0 failed, 0 skipped)
+Last verified: **2026-12-13** (`flutter analyze --no-pub`: **No issues found!**, `flutter test --no-pub`: **255 / 255 passed**, 0 failed, 0 skipped)
 
 ---
 
@@ -8,10 +8,10 @@ Last verified: **2026-12-07** (`flutter analyze --no-pub`: **No issues found!**,
 
 | Suite / Type | Where | Files | Count Breakdown | Latest Verified Status |
 | :--- | :--- | :---: | :--- | :--- |
-| **Flutter Automated Test Suite** | [`chatbox/test/`](../chatbox/test) | 8 | **215** tests (`160` unit/integration `test` + `55` UI `testWidgets`) | Passed (**215 / 215**) on `2026-12-07` |
+| **Flutter Automated Test Suite** | [`chatbox/test/`](../chatbox/test) | 13 | **255** tests (`197` unit/integration `test` + `58` UI `testWidgets`) | Passed (**255 / 255**) on `2026-12-13` |
 | **Node.js Simulated Load Test** | [`load_tests/load_test.js`](../load_tests/load_test.js) | 1 | **1** script (2 batches: `1,000` & `10,000` simulated clients) | Not executed in this session (uses `MockRealtimeDatabase`) |
-| **Static Analysis (`flutter analyze`)** | [`chatbox/`](chatbox) | Full package | Whole Dart/Flutter package | Passed (**0 issues**) on `2026-12-07` |
-| **Live Firebase Endpoint & CLI Checks** | `ourplace-chat` (REST & CLI) | Live project | RTDB paths + Identity Toolkit Auth + Android App config | Verified (`2026-12-05`, `2026-12-07`): RTDB `/directory.json` `200`; Auth `400 CONFIGURATION_NOT_FOUND` |
+| **Static Analysis (`flutter analyze`)** | [`chatbox/`](../chatbox) | Full package | Whole Dart/Flutter package | Passed (**0 issues**) on `2026-12-13` |
+| **Live Firebase Endpoint & CLI Checks** | `ourplace-chat` (REST & CLI) | Live project | RTDB paths + Identity Toolkit Auth + Android App config | Verified (`2026-12-13`): Email/Password Auth active; unauthenticated RTDB root paths `401` |
 
 ---
 
@@ -61,19 +61,24 @@ Last verified: **2026-12-07** (`flutter analyze --no-pub`: **No issues found!**,
 
 ## 2. Where & How Many Tests Exist
 
-### 2.1 Flutter Test Suite (`chatbox/test/` — 215 Tests across 8 Files)
+### 2.1 Flutter Test Suite (`chatbox/test/` — 255 Tests across 13 Files)
 
-| Test File | Unit/Int (`test`) | Widget (`testWidgets`) | Total | Git Status | Last Modified (`+0600`) | Focus Area |
-| :--- | :---: | :---: | :---: | :--- | :--- | :--- |
-| [`chatbox/test/widget_test.dart`](../chatbox/test/widget_test.dart) | 132 | 50 | **182** | Modified | `2026-12-05 20:35:48` | Core models, Drift SQLite (v1–v6), crypto, relay, sync, presence, notifications, media, Love Connection, Love Codes, couples features, inbox/auth UI |
-| [`chatbox/test/multi_device_trial_test.dart`](../chatbox/test/multi_device_trial_test.dart) | 7 | 0 | **7** | Modified | `2026-12-05 20:04:31` | Multi-device key resolution, inbound relay ingestion, multi-user messaging (`@bob`, `@charlie`, `@dana`), username tracking |
-| [`chatbox/test/scale_10k_integration_test.dart`](../chatbox/test/scale_10k_integration_test.dart) | 7 | 0 | **7** | Tracked | `2026-12-03 12:42:55` | 10k-user directory indexing, prefix search, ephemeral inbox TTL & ACK, 1,000-client simulated concurrency |
-| [`chatbox/test/conversation_sharing_and_notifications_test.dart`](../chatbox/test/conversation_sharing_and_notifications_test.dart) | 5 | 0 | **5** | Tracked | `2026-12-03 12:42:55` | Imported shared conversation visibility, OS-level tray alerts, `firebaseMessagingBackgroundHandler` |
-| [`chatbox/test/auth/auth_gate_session_test.dart`](../chatbox/test/auth/auth_gate_session_test.dart) | 2 | 3 | **5** | Modified | `2026-12-05 20:03:51` | Fresh launch auth screen, session persistence across restarts, lockout persistence, short vs. long background window lock (`AppLockScreen` -> `signOut`) |
-| [`chatbox/test/server_connection_test.dart`](../chatbox/test/server_connection_test.dart) | 3 | 2 | **5** | Untracked (new) | `2026-12-07 13:00:30` | `ServerConnectionService` modes (`testing`, `offline`, `localOnly`, `connected`), `InboxScreen` server pill/dialog, `ProfileScreen` Server Connection card, `LocalDatabase.replaceAccountId` |
-| [`chatbox/test/private_messaging_test.dart`](../chatbox/test/private_messaging_test.dart) | 3 | 0 | **3** | Untracked (new) | `2026-12-05 20:09:45` | 3-user private messaging isolation, app restart persistence, session restore |
-| [`chatbox/test/security/fail_closed_encryption_test.dart`](../chatbox/test/security/fail_closed_encryption_test.dart) | 1 | 0 | **1** | Tracked | `2026-09-24 20:10:17` | Fail-closed E2EE guarantee when recipient public key is missing |
-| **Total** | **160** | **55** | **215** | — | — | **All 8 `.dart` test files under `chatbox/test/`** |
+| Test File | Unit/Int (`test`) | Widget (`testWidgets`) | Total | Focus Area |
+| :--- | :---: | :---: | :---: | :--- |
+| [`chatbox/test/widget_test.dart`](../chatbox/test/widget_test.dart) | 133 | 51 | **184** | Core models, Drift SQLite (v1–v7), crypto, relay, sync, presence, notifications, media, Love Connection, Love Codes, couples features, inbox/auth UI |
+| [`chatbox/test/sealed_inbox_relay_test.dart`](../chatbox/test/sealed_inbox_relay_test.dart) | 20 | 0 | **20** | `SealedInboxRelayService` round-trip, zero sender metadata on server, signal TTLs, directory key verification, fail-closed tamper rejection |
+| [`chatbox/test/sealed_box_test.dart`](../chatbox/test/sealed_box_test.dart) | 7 | 0 | **7** | `SealedBox` & `EncryptionService.seal`/`open` round-trip, ciphertext opacity, third-party & tamper rejection |
+| [`chatbox/test/multi_device_trial_test.dart`](../chatbox/test/multi_device_trial_test.dart) | 7 | 0 | **7** | Multi-device key resolution, inbound relay ingestion, multi-user messaging (`@bob`, `@charlie`, `@dana`), username tracking |
+| [`chatbox/test/scale_10k_integration_test.dart`](../chatbox/test/scale_10k_integration_test.dart) | 7 | 0 | **7** | 10k-user directory indexing, exact lookup, ephemeral inbox TTL & ACK, 1,000-client simulated concurrency |
+| [`chatbox/test/inbox_store_test.dart`](../chatbox/test/inbox_store_test.dart) | 5 | 0 | **5** | `InMemoryInboxStore` put/list/remove, malformed record surfacing, change stream notifications |
+| [`chatbox/test/conversation_sharing_and_notifications_test.dart`](../chatbox/test/conversation_sharing_and_notifications_test.dart) | 5 | 0 | **5** | Imported shared conversation visibility, OS-level tray alerts, `firebaseMessagingBackgroundHandler` |
+| [`chatbox/test/auth/auth_gate_session_test.dart`](../chatbox/test/auth/auth_gate_session_test.dart) | 2 | 3 | **5** | Fresh launch auth screen, session persistence across restarts, lockout persistence, short vs. long background window lock (`AppLockScreen` -> `signOut`) |
+| [`chatbox/test/server_connection_test.dart`](../chatbox/test/server_connection_test.dart) | 3 | 2 | **5** | `ServerConnectionService` modes (`testing`, `offline`, `localOnly`, `connected`), `InboxScreen` server pill/dialog, `ProfileScreen` Server Connection card, `LocalDatabase.replaceAccountId` |
+| [`chatbox/test/private_messaging_test.dart`](../chatbox/test/private_messaging_test.dart) | 4 | 0 | **4** | 3-user private messaging isolation, app restart persistence, session restore, directory-key priority over stale local row |
+| [`chatbox/test/call_and_image_sharing_test.dart`](../chatbox/test/call_and_image_sharing_test.dart) | 3 | 0 | **3** | WebRTC call signaling envelopes (`call_*`), `SyncService` -> `CallService` routing without SQLite pollution, Spark-safe inline E2EE image sharing |
+| [`chatbox/test/info_hint_test.dart`](../chatbox/test/info_hint_test.dart) | 0 | 2 | **2** | `InfoHint` widget tooltip interaction |
+| [`chatbox/test/security/fail_closed_encryption_test.dart`](../chatbox/test/security/fail_closed_encryption_test.dart) | 1 | 0 | **1** | Fail-closed E2EE guarantee when recipient public key is missing |
+| **Total** | **197** | **58** | **255** | **All 13 `.dart` test files under `chatbox/test/`** |
 
 ### 2.2 Group-by-Group Breakdown
 

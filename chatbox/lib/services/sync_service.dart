@@ -10,6 +10,7 @@ import 'package:chatbox/models/love_note.dart';
 import 'package:chatbox/models/media_attachment.dart';
 import 'package:chatbox/models/message.dart';
 import 'package:chatbox/repositories/conversation_repository.dart';
+import 'package:chatbox/services/call_service.dart';
 import 'package:chatbox/services/chat_service.dart';
 import 'package:chatbox/services/conversation_sharing_service.dart';
 import 'package:chatbox/services/couple_features_service.dart';
@@ -77,6 +78,7 @@ class DefaultSyncService implements SyncService {
   final LoveConnectionService? _loveConnectionService;
   final ConversationSharingService? _conversationSharingService;
   final CoupleFeaturesService? _coupleFeaturesService;
+  final CallService? _callService;
 
   bool _isOnline = true;
   final Map<String, int> _decryptFailures = {};
@@ -98,6 +100,7 @@ class DefaultSyncService implements SyncService {
     LoveConnectionService? loveConnectionService,
     ConversationSharingService? conversationSharingService,
     CoupleFeaturesService? coupleFeaturesService,
+    CallService? callService,
   })  : _database = database ?? LocalDatabase(),
         _chatService = chatService ?? ChatService(),
         _encryptionService = encryptionService,
@@ -107,7 +110,8 @@ class DefaultSyncService implements SyncService {
         _mediaEncryptionService = mediaEncryptionService,
         _loveConnectionService = loveConnectionService,
         _conversationSharingService = conversationSharingService,
-        _coupleFeaturesService = coupleFeaturesService;
+        _coupleFeaturesService = coupleFeaturesService,
+        _callService = callService;
 
   CoupleFeaturesService? get coupleFeaturesService => _coupleFeaturesService;
   LoveConnectionService? get loveConnectionService => _loveConnectionService;
@@ -324,6 +328,22 @@ class DefaultSyncService implements SyncService {
       }
       await ackEnvelope();
       return null;
+    } else if (envelope.isCallSignal) {
+      await _callService?.handleInboundCallEnvelope(envelope);
+      if (envelope.envelopeType == 'call_offer') {
+        try {
+          final data = jsonDecode(envelope.ciphertextPayload) as Map<String, dynamic>;
+          final isVideo = data['isVideo'] as bool? ?? false;
+          final callId = data['callId'] as String?;
+          await _notificationService?.showIncomingCallAlert(
+            callerUsername: envelope.senderId,
+            isVideo: isVideo,
+            callId: callId,
+          );
+        } catch (_) {}
+      }
+      await ackEnvelope();
+      return null;
     } else if (envelope.isTypingSignal) {
       await ackEnvelope();
       return null;
@@ -391,9 +411,12 @@ class DefaultSyncService implements SyncService {
 
             final relay = _mediaRelayService;
             final storage = _mediaStorageService;
-            if (att.remoteUrl != null && relay != null) {
+            if (att.remoteUrl != null && (att.remoteUrl!.startsWith('inline://') || relay != null)) {
               try {
-                List<int> blob = await relay.downloadEncryptedBlob(att.remoteUrl!);
+                final isInline = att.remoteUrl!.startsWith('inline://');
+                List<int> blob = isInline
+                    ? base64Decode(att.remoteUrl!.substring('inline://'.length))
+                    : await relay!.downloadEncryptedBlob(att.remoteUrl!);
                 final keyField = att.encryptedMediaKey;
                 if (keyField != null && keyField.startsWith(kInlineMediaKeyPrefix)) {
                   blob = await decryptInlineKeyedMedia(
@@ -409,7 +432,9 @@ class DefaultSyncService implements SyncService {
                   );
                   att = att.copyWith(localPath: localPath);
                   // Only purge the remote copy once it is safely stored locally.
-                  await relay.purgeEncryptedBlob(att.remoteUrl!);
+                  if (!isInline && relay != null) {
+                    await relay.purgeEncryptedBlob(att.remoteUrl!);
+                  }
                 }
               } catch (e) {
                 debugPrint('SyncService: media download/decrypt failed for ${envelope.id}: $e');

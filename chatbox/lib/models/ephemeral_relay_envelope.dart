@@ -499,9 +499,137 @@ class EphemeralRelayEnvelope {
   bool get isCoupleFeatureSignal =>
       isLoveLuvSignal || isReactionSignal || isLoveNoteSignal;
 
+  /// Create a sealed WebRTC call offer signal
+  factory EphemeralRelayEnvelope.callOffer({
+    required String callId,
+    required String senderId,
+    required String recipientId,
+    required String sdp,
+    required bool isVideo,
+    DateTime? timestamp,
+    Duration ttl = const Duration(seconds: 60),
+  }) {
+    final now = timestamp ?? DateTime.now().toUtc();
+    return EphemeralRelayEnvelope(
+      id: 'sig_call_offer_${callId}_${now.millisecondsSinceEpoch}',
+      senderId: senderId,
+      recipientId: recipientId,
+      ciphertextPayload: jsonEncode({
+        'callId': callId,
+        'sdp': sdp,
+        'type': 'offer',
+        'isVideo': isVideo,
+      }),
+      timestamp: now,
+      expiresAt: now.add(ttl),
+      envelopeType: 'call_offer',
+    );
+  }
+
+  /// Create a sealed WebRTC call answer signal
+  factory EphemeralRelayEnvelope.callAnswer({
+    required String callId,
+    required String senderId,
+    required String recipientId,
+    required String sdp,
+    DateTime? timestamp,
+    Duration ttl = const Duration(seconds: 60),
+  }) {
+    final now = timestamp ?? DateTime.now().toUtc();
+    return EphemeralRelayEnvelope(
+      id: 'sig_call_answer_${callId}_${now.millisecondsSinceEpoch}',
+      senderId: senderId,
+      recipientId: recipientId,
+      ciphertextPayload: jsonEncode({
+        'callId': callId,
+        'sdp': sdp,
+        'type': 'answer',
+      }),
+      timestamp: now,
+      expiresAt: now.add(ttl),
+      envelopeType: 'call_answer',
+    );
+  }
+
+  /// Create a sealed WebRTC ICE candidate signal
+  factory EphemeralRelayEnvelope.callIce({
+    required String callId,
+    required String senderId,
+    required String recipientId,
+    required String candidate,
+    required String? sdpMid,
+    required int? sdpMLineIndex,
+    DateTime? timestamp,
+    Duration ttl = const Duration(seconds: 60),
+  }) {
+    final now = timestamp ?? DateTime.now().toUtc();
+    return EphemeralRelayEnvelope(
+      id: 'sig_call_ice_${callId}_${now.microsecondsSinceEpoch}',
+      senderId: senderId,
+      recipientId: recipientId,
+      ciphertextPayload: jsonEncode({
+        'callId': callId,
+        'candidate': candidate,
+        'sdpMid': sdpMid,
+        'sdpMLineIndex': sdpMLineIndex,
+      }),
+      timestamp: now,
+      expiresAt: now.add(ttl),
+      envelopeType: 'call_ice',
+    );
+  }
+
+  /// Create a sealed WebRTC call hangup signal
+  factory EphemeralRelayEnvelope.callHangup({
+    required String callId,
+    required String senderId,
+    required String recipientId,
+    DateTime? timestamp,
+    Duration ttl = const Duration(seconds: 60),
+  }) {
+    final now = timestamp ?? DateTime.now().toUtc();
+    return EphemeralRelayEnvelope(
+      id: 'sig_call_hangup_${callId}_${now.millisecondsSinceEpoch}',
+      senderId: senderId,
+      recipientId: recipientId,
+      ciphertextPayload: jsonEncode({'callId': callId}),
+      timestamp: now,
+      expiresAt: now.add(ttl),
+      envelopeType: 'call_hangup',
+    );
+  }
+
+  /// Create a sealed WebRTC call reject signal
+  factory EphemeralRelayEnvelope.callReject({
+    required String callId,
+    required String senderId,
+    required String recipientId,
+    DateTime? timestamp,
+    Duration ttl = const Duration(seconds: 60),
+  }) {
+    final now = timestamp ?? DateTime.now().toUtc();
+    return EphemeralRelayEnvelope(
+      id: 'sig_call_reject_${callId}_${now.millisecondsSinceEpoch}',
+      senderId: senderId,
+      recipientId: recipientId,
+      ciphertextPayload: jsonEncode({'callId': callId}),
+      timestamp: now,
+      expiresAt: now.add(ttl),
+      envelopeType: 'call_reject',
+    );
+  }
+
   /// Whether this envelope is any ephemeral Love subsystem signal (Phase 16, 17 & 18)
   bool get isLoveSignal =>
       isLoveConnectionSignal || isLoveShareSignal || isCoupleFeatureSignal;
+
+  /// Whether this envelope is a WebRTC call signaling packet
+  bool get isCallSignal =>
+      envelopeType == 'call_offer' ||
+      envelopeType == 'call_answer' ||
+      envelopeType == 'call_ice' ||
+      envelopeType == 'call_hangup' ||
+      envelopeType == 'call_reject';
 
   /// Whether this envelope is any control or signal envelope (not a standard chat message)
   bool get isSignalEnvelope =>
@@ -510,6 +638,7 @@ class EphemeralRelayEnvelope {
       isTypingSignal ||
       isPresenceSignal ||
       isLoveSignal ||
+      isCallSignal ||
       envelopeType != 'message' ||
       id.startsWith('sig_') ||
       id.startsWith('receipt_') ||
@@ -574,6 +703,16 @@ class EphemeralRelayEnvelope {
         resolvedType = 'message_reaction';
       } else if (id.startsWith('love_note_')) {
         resolvedType = 'love_note';
+      } else if (id.startsWith('sig_call_offer_')) {
+        resolvedType = 'call_offer';
+      } else if (id.startsWith('sig_call_answer_')) {
+        resolvedType = 'call_answer';
+      } else if (id.startsWith('sig_call_ice_')) {
+        resolvedType = 'call_ice';
+      } else if (id.startsWith('sig_call_hangup_')) {
+        resolvedType = 'call_hangup';
+      } else if (id.startsWith('sig_call_reject_')) {
+        resolvedType = 'call_reject';
       }
     }
 

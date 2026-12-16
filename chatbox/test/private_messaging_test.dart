@@ -271,4 +271,26 @@ void main() {
     final received = await b.chat.syncPendingRelayMessages(b.username);
     expect(received.map((m) => m.text), contains('Hello fresh directory key!'));
   });
+
+  test('Concurrent getConversations calls never duplicate a partner card', () async {
+    a.activate();
+    await a.chat.sendMessage(ChatMessage(
+      id: IdUtils.newId('msg'),
+      senderId: a.username,
+      recipientId: b.username,
+      text: 'Hello',
+      timestamp: DateTime.now(),
+    ));
+
+    final repo = LocalConversationRepository(database: a.activate());
+    repo.resetForTesting();
+    final results = await Future.wait([
+      repo.getConversations(currentUserId: a.username),
+      repo.getConversations(currentUserId: a.username),
+      repo.getConversations(currentUserId: a.username),
+    ]);
+    for (final list in results) {
+      expect(list.map((c) => c.partner.username).toList(), ['@userb']);
+    }
+  });
 }
