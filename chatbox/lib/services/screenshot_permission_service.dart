@@ -127,20 +127,16 @@ class ScreenshotPermissionService {
     return grant;
   }
 
-  /// Revoke previously granted screenshot permission from [partnerUsername].
+  /// Revoke screenshot permission for [partnerUsername] and notify them.
   Future<void> revokePermission({
     required String currentUserId,
     required String partnerUsername,
   }) async {
     final me = HashUtils.normalizeUsername(currentUserId);
     final partner = HashUtils.normalizeUsername(partnerUsername);
-    final existing = getGrant(partner);
-    if (existing != null) {
-      if (existing.grantedToMe) {
-        _setGrant(partner, existing.copyWith(grantedByMe: false));
-      } else {
-        _clearGrant(partner);
-      }
+    _clearGrant(partner);
+    if (_activeChatPartner == partner) {
+      await ScreenSecurityService.setSecure(true);
     }
     await _chatService.sendEphemeralEnvelope(
       EphemeralRelayEnvelope.screenshotRevoke(
@@ -199,14 +195,7 @@ class ScreenshotPermissionService {
         );
 
       case 'screenshot_revoke':
-        final existing = getGrant(sender);
-        if (existing != null) {
-          if (existing.grantedByMe) {
-            _setGrant(sender, existing.copyWith(grantedToMe: false));
-          } else {
-            _clearGrant(sender);
-          }
-        }
+        _clearGrant(sender);
         if (_activeChatPartner == sender) {
           await ScreenSecurityService.setSecure(true);
         }

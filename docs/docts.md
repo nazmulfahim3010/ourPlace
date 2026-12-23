@@ -1276,6 +1276,14 @@ Phase 18 brings the master 18-phase roadmap of `Nest` to completion, delivering 
 
 ---
 
+### 2026-12-22 Updates: Chat Header Cleanup, Blinking Screenshot Indicator & Dev Override
+- **Temporary Dev Screenshot Override ([MainActivity.kt](../chatbox/android/app/src/main/kotlin/com/ourplace/nest/MainActivity.kt)):** Added `DEV_ALLOW_SCREENSHOTS = true` so `FLAG_SECURE` is cleared for UI development/testing on physical devices (set back to `false` before production release).
+- **Chat Header & Banner Cleanup ([chat_header.dart](../chatbox/lib/widgets/chat_header.dart), [chat_screen.dart](../chatbox/lib/screens/chat_screen.dart)):** Removed the `"Send luv"` button from `ChatHeader` (making `onSendLuv` optional) and removed the floating green `"Screenshots allowed · ... [Revoke]"` banner below the header.
+- **Blinking Red Status Dot & Bilateral Revoke ([chat_header.dart](../chatbox/lib/widgets/chat_header.dart), [chat_screen.dart](../chatbox/lib/screens/chat_screen.dart), [screenshot_permission_service.dart](../chatbox/lib/services/screenshot_permission_service.dart)):** Added `_BlinkingScreenshotDot` in `ChatHeader` (visible in both the granter's and receiver's chat headers when a screenshot grant is active). Tapping the dot opens `_showRevokeScreenshotSheet()` with a `Revoke` action; `revokePermission` and inbound `screenshot_revoke` now clear the grant on both sides and re-enable `FLAG_SECURE`.
+- **Verification (2026-12-22):** `dart analyze` returned 0 issues and `flutter test --no-pub test/screenshot_permission_test.dart test/widget_test.dart` passed (`188/188` tests).
+
+---
+
 ### 🎉 All 19 Phases of Master Development Roadmap Complete!
 
 ### Next Milestone: Multi-Device Real Phone Testing & App Store Deployment

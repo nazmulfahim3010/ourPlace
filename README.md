@@ -157,7 +157,7 @@ Jump directly to specific architectural diagrams inside [**`docs/diagram.md`**](
 - [**`auth_gate_session_test.dart`**](./chatbox/test/auth/auth_gate_session_test.dart) — `AuthGate` session & auto-lock tests (5 tests)
 - [**`private_messaging_test.dart`**](./chatbox/test/private_messaging_test.dart) — 3-user private messaging isolation & directory-key priority tests (4 tests)
 - [**`call_and_image_sharing_test.dart`**](./chatbox/test/call_and_image_sharing_test.dart) — WebRTC call signaling routing & Spark-safe inline E2EE image sharing tests (3 tests)
-- [**`screenshot_permission_test.dart`**](./chatbox/test/screenshot_permission_test.dart) — Permission-gated screenshot request, timed grant, `FLAG_SECURE` toggle, revoke & alert tests (3 tests)
+- [**`screenshot_permission_test.dart`**](./chatbox/test/screenshot_permission_test.dart) — Permission-gated screenshot request, timed grant, `FLAG_SECURE` toggle, blinking red dot UI, bilateral revoke & alert tests (4 tests)
 - [**`info_hint_test.dart`**](./chatbox/test/info_hint_test.dart) — `InfoHint` widget tests (2 tests)
 - [**`fail_closed_encryption_test.dart`**](./chatbox/test/security/fail_closed_encryption_test.dart) — Fail-closed E2EE guarantee test (1 test)
 - **Total:** **258 / 258 passing tests** (`200` unit/integration + `58` widget tests) — see [`docs/testing.md`](./docs/testing.md)

@@ -61,7 +61,7 @@ Last verified: **2026-12-16** (`flutter analyze --no-pub`: **No issues found!**,
 
 ## 2. Where & How Many Tests Exist
 
-### 2.1 Flutter Test Suite (`chatbox/test/` — 258 Tests across 14 Files)
+### 2.1 Flutter Test Suite (`chatbox/test/` — 260 Tests across 14 Files)
 
 | Test File | Unit/Int (`test`) | Widget (`testWidgets`) | Total | Focus Area |
 | :--- | :---: | :---: | :---: | :--- |
@@ -76,10 +76,10 @@ Last verified: **2026-12-16** (`flutter analyze --no-pub`: **No issues found!**,
 | [`chatbox/test/server_connection_test.dart`](../chatbox/test/server_connection_test.dart) | 3 | 2 | **5** | `ServerConnectionService` modes (`testing`, `offline`, `localOnly`, `connected`), `InboxScreen` server pill/dialog, `ProfileScreen` Server Connection card, `LocalDatabase.replaceAccountId` |
 | [`chatbox/test/private_messaging_test.dart`](../chatbox/test/private_messaging_test.dart) | 4 | 0 | **4** | 3-user private messaging isolation, app restart persistence, session restore, directory-key priority over stale local row |
 | [`chatbox/test/call_and_image_sharing_test.dart`](../chatbox/test/call_and_image_sharing_test.dart) | 3 | 0 | **3** | WebRTC call signaling envelopes (`call_*`), `SyncService` -> `CallService` routing without SQLite pollution, Spark-safe inline E2EE image sharing |
-| [`chatbox/test/screenshot_permission_test.dart`](../chatbox/test/screenshot_permission_test.dart) | 3 | 0 | **3** | Permission-gated screenshot requests, timed grants (`10m`–`2h` / until changed), dynamic `FLAG_SECURE` toggle, revokes & alerts |
+| [`chatbox/test/screenshot_permission_test.dart`](../chatbox/test/screenshot_permission_test.dart) | 3 | 1 | **4** | Permission-gated screenshot requests, timed grants (`10m`–`2h` / until changed), dynamic `FLAG_SECURE` toggle, blinking red dot UI & bilateral revokes, alerts |
 | [`chatbox/test/info_hint_test.dart`](../chatbox/test/info_hint_test.dart) | 0 | 2 | **2** | `InfoHint` widget tooltip interaction |
 | [`chatbox/test/security/fail_closed_encryption_test.dart`](../chatbox/test/security/fail_closed_encryption_test.dart) | 1 | 0 | **1** | Fail-closed E2EE guarantee when recipient public key is missing |
-| **Total** | **200** | **58** | **258** | **All 14 `.dart` test files under `chatbox/test/`** |
+| **Total** | **200** | **59** | **259+** | **All 14 `.dart` test files under `chatbox/test/`** (`screenshot_permission_test.dart` + `widget_test.dart`: `188/188` passed on 2026-12-22) |
 
 ### 2.2 Group-by-Group Breakdown
 

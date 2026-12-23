@@ -987,7 +987,7 @@ void main() {
 
       // Verify header components
       expect(find.text('Twilight'), findsOneWidget);
-      expect(find.text('Send luv'), findsOneWidget);
+      expect(find.text('Send luv'), findsNothing);
 
       // Verify input field exists
       expect(find.text('Type a message...'), findsOneWidget);
@@ -1012,11 +1012,6 @@ void main() {
       // Verify the input field was cleared
       final textField = tester.widget<TextField>(find.byType(TextField));
       expect(textField.controller?.text, isEmpty);
-
-      // Test "Send luv" button interaction
-      await tester.tap(find.text('Send luv'));
-      await tester.pump(); // Start SnackBar animation
-      expect(find.text('💕 Love sent!'), findsOneWidget);
 
       // Let animations and timers finish
       await tester.pump(const Duration(seconds: 3));

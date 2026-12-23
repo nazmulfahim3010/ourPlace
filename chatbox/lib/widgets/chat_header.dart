@@ -4,7 +4,7 @@ import 'package:chatbox/core/theme/app_theme.dart';
 /// Custom floating pill-shaped header widget
 class ChatHeader extends StatelessWidget {
   final String partnerName;
-  final VoidCallback onSendLuv;
+  final VoidCallback? onSendLuv;
   final VoidCallback? onSignOut;
   final VoidCallback? onBackPressed;
   final String? currentUsername;
@@ -16,11 +16,13 @@ class ChatHeader extends StatelessWidget {
   final VoidCallback? onVoiceCall;
   final VoidCallback? onVideoCall;
   final VoidCallback? onScreenshotOptions;
+  final bool showScreenshotActiveDot;
+  final VoidCallback? onTapScreenshotDot;
 
   const ChatHeader({
     super.key,
     required this.partnerName,
-    required this.onSendLuv,
+    this.onSendLuv,
     this.onSignOut,
     this.onBackPressed,
     this.currentUsername,
@@ -32,6 +34,8 @@ class ChatHeader extends StatelessWidget {
     this.onVoiceCall,
     this.onVideoCall,
     this.onScreenshotOptions,
+    this.showScreenshotActiveDot = false,
+    this.onTapScreenshotDot,
   });
 
   @override
@@ -178,23 +182,8 @@ class ChatHeader extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 ),
 
-              /// Send Luv Button
-              TextButton(
-                onPressed: onSendLuv,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text(
-                  'Send luv',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
+              if (showScreenshotActiveDot)
+                _BlinkingScreenshotDot(onTap: onTapScreenshotDot),
 
               /// Consolidated More Options Menu
               if (hasMoreOptions) ...[
@@ -288,6 +277,71 @@ class ChatHeader extends StatelessWidget {
                 ),
               ],
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BlinkingScreenshotDot extends StatefulWidget {
+  final VoidCallback? onTap;
+
+  const _BlinkingScreenshotDot({this.onTap});
+
+  @override
+  State<_BlinkingScreenshotDot> createState() => _BlinkingScreenshotDotState();
+}
+
+class _BlinkingScreenshotDotState extends State<_BlinkingScreenshotDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 850),
+    )..repeat(reverse: true);
+    _opacity = Tween<double>(begin: 0.3, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Screenshot access active',
+      child: InkWell(
+        onTap: widget.onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          child: FadeTransition(
+            opacity: _opacity,
+            child: Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFF3B30),
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFFF3B30).withValues(alpha: 0.6),
+                    blurRadius: 6,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
