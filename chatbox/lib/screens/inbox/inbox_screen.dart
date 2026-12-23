@@ -14,6 +14,7 @@ import 'package:chatbox/repositories/conversation_repository.dart';
 import 'package:chatbox/screens/chat_screen.dart';
 import 'package:chatbox/widgets/conversation_tile.dart';
 import 'package:chatbox/widgets/empty_state.dart';
+import 'package:chatbox/widgets/nest_logo.dart';
 import 'package:chatbox/services/server_connection_service.dart';
 import 'package:chatbox/services/user_directory_service.dart';
 import 'package:chatbox/core/utils/hash_utils.dart';
@@ -641,6 +642,7 @@ class _InboxScreenState extends State<InboxScreen> {
                               _remoteSearchResults.isEmpty
                           ? _buildEmptyState()
                           : ListView(
+                              cacheExtent: 600,
                               padding: const EdgeInsets.only(bottom: 24),
                               children: [
                                 if (_searchQuery.isNotEmpty) ...[
@@ -804,13 +806,13 @@ class _InboxScreenState extends State<InboxScreen> {
                                 ] else ...[
                                   /// Love Connection Section (Always pinned at top when not searching)
                                   _buildSectionHeader(
-                                    loveConversations.isNotEmpty
-                                        ? 'COUPLE'
-                                        : 'COUPLE',
+                                    'NEST',
                                     hasAccent: true,
                                   ),
                                   if (loveConversations.isNotEmpty)
-                                    ...loveConversations.map(_buildConversationItem)
+                                    ...loveConversations.map(
+                                      (c) => RepaintBoundary(child: _buildConversationItem(c)),
+                                    )
                                   else
                                     _buildEmptyLoveCard(),
                                   const SizedBox(height: 14),
@@ -820,7 +822,9 @@ class _InboxScreenState extends State<InboxScreen> {
                                     _buildSectionHeader(
                                       'CONVERSATIONS (${otherConversations.length})',
                                     ),
-                                    ...otherConversations.map(_buildConversationItem),
+                                    ...otherConversations.map(
+                                      (c) => RepaintBoundary(child: _buildConversationItem(c)),
+                                    ),
                                   ] else if (loveConversations.isEmpty) ...[
                                     const SizedBox(height: 32),
                                     _buildNoConversationsPlaceholder(),
@@ -872,14 +876,11 @@ class _InboxScreenState extends State<InboxScreen> {
                   width: 26,
                   height: 26,
                   decoration: const BoxDecoration(
-                    color: Colors.white,
+                    color: NestLogo.backgroundColor,
                     shape: BoxShape.circle,
                   ),
-                  padding: const EdgeInsets.all(3.5),
-                  child: Image.asset(
-                    'assets/images/logo_icon.png',
-                    fit: BoxFit.contain,
-                  ),
+                  padding: const EdgeInsets.all(3),
+                  child: const NestLogo(size: 20),
                 ),
                 const SizedBox(width: 8),
                 const Text(
@@ -1104,7 +1105,7 @@ class _InboxScreenState extends State<InboxScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Connect your partner',
+                  'Connect to the Nest',
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,

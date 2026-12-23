@@ -3,6 +3,7 @@ import 'package:chatbox/core/constants/app_constants.dart';
 import 'package:chatbox/core/errors/app_exception.dart';
 import 'package:chatbox/core/utils/hash_utils.dart';
 import 'package:chatbox/repositories/auth_repository.dart';
+import 'package:chatbox/widgets/nest_logo.dart';
 
 /// Screen allowing users to anonymously create an account or sign in with @username and password
 class AuthScreen extends StatefulWidget {
@@ -162,7 +163,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                     width: 88,
                     height: 88,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: NestLogo.backgroundColor,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
@@ -173,10 +174,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                       ],
                     ),
                     padding: const EdgeInsets.all(12),
-                    child: Image.asset(
-                      'assets/images/logo_icon.png',
-                      fit: BoxFit.contain,
-                    ),
+                    child: const NestLogo(size: 64),
                   ),
                 ),
                 const SizedBox(height: 8),

@@ -68,6 +68,8 @@ class DefaultLoveConnectionService implements LoveConnectionService {
       (userId == null || userId.trim().isEmpty) ? '__default__' : userId.trim().toLowerCase();
 
   void _setCachedConnection(String? userId, LoveConnection? conn) {
+    // Clear all keys so uid and @username aliases never serve stale state.
+    _cachedConnections.clear();
     _cachedConnections[_cacheKey(userId)] = conn;
     if (conn != null) {
       _cachedConnections[_cacheKey(conn.userId)] = conn;
@@ -75,10 +77,7 @@ class DefaultLoveConnectionService implements LoveConnectionService {
   }
 
   void _clearCachedConnection(String? userId, [LoveConnection? previous]) {
-    _cachedConnections.remove(_cacheKey(userId));
-    if (previous != null) {
-      _cachedConnections.remove(_cacheKey(previous.userId));
-    }
+    _cachedConnections.clear();
   }
 
   DefaultLoveConnectionService({
@@ -219,13 +218,20 @@ class DefaultLoveConnectionService implements LoveConnectionService {
     _setCachedConnection(currentUserId, connection);
     _connectionStreamController.add(connection);
 
-    // Dispatch ephemeral request envelope to relay
+    // Dispatch ephemeral request envelope to relay; roll back on failure
     final envelope = EphemeralRelayEnvelope.loveRequest(
       senderId: normalizedCurrent,
       recipientId: normalizedPartner,
       senderPublicKey: senderPubKey,
     );
-    await relayService.enqueueMessage(envelope);
+    try {
+      await relayService.enqueueMessage(envelope);
+    } catch (_) {
+      await database.deleteLoveConnection(connectionId);
+      _clearCachedConnection(currentUserId, connection);
+      _connectionStreamController.add(null);
+      rethrow;
+    }
 
     return connection;
   }

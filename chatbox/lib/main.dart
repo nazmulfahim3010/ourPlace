@@ -10,6 +10,7 @@ import 'package:chatbox/database/local_database.dart';
 import 'package:chatbox/repositories/auth_repository.dart';
 import 'package:chatbox/repositories/chat_repository.dart';
 import 'package:chatbox/screens/auth/auth_gate.dart';
+import 'package:chatbox/screens/splash/nest_splash_screen.dart';
 import 'package:chatbox/services/app_lock_service.dart';
 import 'package:chatbox/services/auth_service.dart';
 import 'package:chatbox/services/encryption_service.dart';
@@ -170,6 +171,7 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         title: '${AppConstants.appName} - Private Chat',
         theme: AppTheme.darkTheme,
+        scrollBehavior: const _SmoothScrollBehavior(),
         builder: (context, child) {
           return InAppNotificationOverlay(
             notificationService: effectiveNotificationService,
@@ -177,13 +179,25 @@ class MyApp extends StatelessWidget {
           );
         },
         home: home ??
-            AuthGate(
-              authRepository: effectiveAuthRepo,
-              chatRepository: effectiveChatRepo,
-              appLockService: effectiveLockService,
+            NestSplashGate(
+              readinessStream: effectiveAuthRepo.authStateChanges,
+              child: AuthGate(
+                authRepository: effectiveAuthRepo,
+                chatRepository: effectiveChatRepo,
+                appLockService: effectiveLockService,
+              ),
             ),
         debugShowCheckedModeBanner: false,
       ),
     );
+  }
+}
+
+class _SmoothScrollBehavior extends MaterialScrollBehavior {
+  const _SmoothScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
   }
 }

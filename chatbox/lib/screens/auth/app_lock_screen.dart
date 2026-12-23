@@ -4,6 +4,7 @@ import 'package:chatbox/core/theme/app_theme.dart';
 import 'package:chatbox/services/app_lock_service.dart';
 import 'package:chatbox/widgets/numeric_keypad.dart';
 import 'package:chatbox/widgets/passcode_dots.dart';
+import 'package:chatbox/widgets/nest_logo.dart';
 
 enum AppLockMode {
   unlock,
@@ -226,7 +227,9 @@ class _AppLockScreenState extends State<AppLockScreen> {
                         height: 64,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: isVerifyOnly ? const Color(0xFF282828) : Colors.white,
+                          color: isVerifyOnly
+                              ? const Color(0xFF282828)
+                              : NestLogo.backgroundColor,
                           boxShadow: isVerifyOnly
                               ? null
                               : [
@@ -244,10 +247,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                 color: Colors.white,
                                 size: 28,
                               )
-                            : Image.asset(
-                                'assets/images/logo_icon.png',
-                                fit: BoxFit.contain,
-                              ),
+                            : const NestLogo(size: 46),
                       ),
                       const SizedBox(height: 16),
 

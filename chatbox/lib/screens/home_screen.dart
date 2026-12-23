@@ -174,9 +174,13 @@ class _HomeScreenState extends State<HomeScreen> {
             currentUser: currentUser,
             authRepository: effectiveAuthRepo,
             chatRepository: effectiveChatRepo,
-            conversationRepository: widget.conversationRepository,
-            onOpenProfile: () =>
-                _selectTab(1, widget.conversationRepository, currentUser),
+            conversationRepository:
+                widget.conversationRepository ?? effectiveChatRepo.conversationRepository,
+            onOpenProfile: () => _selectTab(
+              1,
+              widget.conversationRepository ?? effectiveChatRepo.conversationRepository,
+              currentUser,
+            ),
           ),
           if (_meVisited)
             ProfileScreen(
@@ -208,13 +212,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: Icons.chat_bubble_outline_rounded,
                 label: 'Chats',
                 selected: _tab == 0,
-                onTap: () => _selectTab(0, widget.conversationRepository, currentUser),
+                onTap: () => _selectTab(
+                  0,
+                  widget.conversationRepository ?? effectiveChatRepo.conversationRepository,
+                  currentUser,
+                ),
               ),
               _NavItem(
                 icon: Icons.person_outline_rounded,
                 label: 'Me',
                 selected: _tab == 1,
-                onTap: () => _selectTab(1, widget.conversationRepository, currentUser),
+                onTap: () => _selectTab(
+                  1,
+                  widget.conversationRepository ?? effectiveChatRepo.conversationRepository,
+                  currentUser,
+                ),
               ),
             ],
           ),

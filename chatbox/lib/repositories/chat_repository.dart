@@ -67,6 +67,7 @@ abstract class ChatRepository {
 
   // Phase 16 Love Connection additions
   LoveConnectionService get loveConnectionService;
+  ConversationRepository get conversationRepository;
 
   // Phase 17 One-Time Love Code & Conversation Sharing additions
   ConversationSharingService get conversationSharingService;
@@ -100,6 +101,7 @@ class LocalChatRepository implements ChatRepository {
   final MediaStorageService _mediaStorageService;
   final MediaEncryptionService _mediaEncryptionService;
   final LoveConnectionService _loveConnectionService;
+  final ConversationRepository _conversationRepository;
   final ConversationSharingService _conversationSharingService;
   final CoupleFeaturesService _coupleFeaturesService;
   final CallService _callService;
@@ -117,6 +119,7 @@ class LocalChatRepository implements ChatRepository {
     required MediaStorageService mediaStorageService,
     required MediaEncryptionService mediaEncryptionService,
     required LoveConnectionService loveConnectionService,
+    required ConversationRepository conversationRepository,
     required ConversationSharingService conversationSharingService,
     required CoupleFeaturesService coupleFeaturesService,
     required CallService callService,
@@ -131,6 +134,7 @@ class LocalChatRepository implements ChatRepository {
         _mediaStorageService = mediaStorageService,
         _mediaEncryptionService = mediaEncryptionService,
         _loveConnectionService = loveConnectionService,
+        _conversationRepository = conversationRepository,
         _conversationSharingService = conversationSharingService,
         _coupleFeaturesService = coupleFeaturesService,
         _callService = callService,
@@ -168,12 +172,13 @@ class LocalChatRepository implements ChatRepository {
     final mediaRelay = mediaRelayService ?? DefaultMediaRelayService();
     final mediaStorage = mediaStorageService ?? DefaultMediaStorageService();
     final mediaEnc = mediaEncryptionService ?? StandardMediaEncryptionService();
+    final convRepo =
+        conversationRepository ?? LocalConversationRepository(database: db);
     final loveConn = loveConnectionService ??
         DefaultLoveConnectionService(
           database: db,
           relayService: chat.relayService,
-          conversationRepository:
-              conversationRepository ?? LocalConversationRepository(database: database),
+          conversationRepository: convRepo,
         );
     final sharing = conversationSharingService ??
         DefaultConversationSharingService(
@@ -219,6 +224,7 @@ class LocalChatRepository implements ChatRepository {
       mediaStorageService: mediaStorage,
       mediaEncryptionService: mediaEnc,
       loveConnectionService: loveConn,
+      conversationRepository: convRepo,
       conversationSharingService: sharing,
       coupleFeaturesService: couple,
       callService: call,
@@ -241,6 +247,9 @@ class LocalChatRepository implements ChatRepository {
 
   @override
   LoveConnectionService get loveConnectionService => _loveConnectionService;
+
+  @override
+  ConversationRepository get conversationRepository => _conversationRepository;
 
   @override
   SyncService get syncService => _syncService;

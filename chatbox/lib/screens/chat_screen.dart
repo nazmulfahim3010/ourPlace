@@ -1079,6 +1079,7 @@ class _ChatMessageArea extends StatelessWidget {
     return ListView.builder(
       controller: scrollController,
       reverse: true,
+      cacheExtent: 600,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       itemCount: messages.length,
       itemBuilder: (context, index) {
@@ -1104,9 +1105,10 @@ class _ChatMessageArea extends StatelessWidget {
           }
         }
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        return RepaintBoundary(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             if (isFirstMessageOfDay) DateDivider(dateTime: message.timestamp),
             Padding(
               padding: EdgeInsets.only(
@@ -1126,6 +1128,7 @@ class _ChatMessageArea extends StatelessWidget {
               ),
             ),
           ],
+        ),
         );
       },
     );

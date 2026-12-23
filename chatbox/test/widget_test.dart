@@ -551,7 +551,7 @@ void main() {
       expect(find.text('Search'), findsOneWidget);
 
       // Verify sections
-      expect(find.text('COUPLE'), findsOneWidget);
+      expect(find.text('NEST'), findsOneWidget);
       expect(find.textContaining('CONVERSATIONS'), findsOneWidget);
 
       // Verify partners are listed
@@ -4323,15 +4323,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Love Connection'), findsWidgets);
+      expect(find.text('Nest'), findsWidgets);
       expect(find.text('0 OF 1 ACTIVE'), findsOneWidget);
-      expect(find.text('Connect with Partner'), findsOneWidget);
+      expect(find.text('Connect to the Nest'), findsNWidgets(2));
 
       // Tap Connect to open dialog
-      await tester.tap(find.text('Connect with Partner'));
+      await tester.tap(find.text('Connect to the Nest').last);
       await tester.pumpAndSettle();
 
-      expect(find.text('Connect with Partner'), findsWidgets);
+      expect(find.text('Connect to the Nest'), findsWidgets);
       expect(find.text('Cancel'), findsOneWidget);
       expect(find.text('Send Request'), findsOneWidget);
 
@@ -4382,7 +4382,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Love Connection'), findsWidgets);
+      expect(find.text('Nest'), findsWidgets);
       expect(find.text('CONNECTED'), findsOneWidget);
       expect(find.text('@sweetheart'), findsOneWidget);
       expect(find.text('Disconnect Love Partner'), findsOneWidget);
@@ -4410,8 +4410,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('COUPLE'), findsOneWidget);
-      expect(find.text('Connect your partner'), findsOneWidget);
+      expect(find.text('NEST'), findsOneWidget);
+      expect(find.text('Connect to the Nest'), findsOneWidget);
       expect(find.text('Connect'), findsOneWidget);
       expect(find.text('No chats yet'), findsOneWidget);
     });
@@ -4476,7 +4476,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('COUPLE'), findsOneWidget);
+      expect(find.text('NEST'), findsOneWidget);
       expect(find.text('Sweetheart'), findsOneWidget);
       expect(find.text('CONVERSATIONS (1)'), findsOneWidget);
       expect(find.text('Bob'), findsOneWidget);

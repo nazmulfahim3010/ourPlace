@@ -80,6 +80,12 @@ flutter:
     - assets/images/
 
   fonts:
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/Nunito-Variable.ttf
+          weight: 900
     - family: Jost
       fonts:
         - asset: assets/fonts/Jost-Regular.ttf

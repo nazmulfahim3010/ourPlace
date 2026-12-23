@@ -1433,7 +1433,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(width: 8),
                       const Text(
-                        'Love Connection',
+                        'Nest',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 16,
@@ -1741,7 +1741,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ] else ...[
                 // None
                 const Text(
-                  'Connect with your partner',
+                  'Connect to the Nest',
                   style: TextStyle(color: Color(0xFFAAAAAA), fontSize: 13),
                 ),
                 const SizedBox(height: 14),
@@ -1751,7 +1751,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: ElevatedButton.icon(
                     icon: const Text('❤️', style: TextStyle(fontSize: 16)),
                     label: const Text(
-                      'Connect with Partner',
+                      'Connect to the Nest',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
@@ -1786,7 +1786,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: const Color(0xFF242424),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text(
-          'Connect with Partner',
+          'Connect to the Nest',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         content: Column(

@@ -294,6 +294,21 @@ class DefaultSyncService implements SyncService {
           currentUsername: currentUserId,
         );
       }
+      if (envelope.envelopeType == 'love_request') {
+        await _notificationService?.showLocalAlert(
+          title: envelope.senderId,
+          body: '${envelope.senderId} wants to connect to your Nest',
+          conversationId: envelope.senderId,
+          isDiscreet: false,
+        );
+      } else if (envelope.envelopeType == 'love_accept') {
+        await _notificationService?.showLocalAlert(
+          title: envelope.senderId,
+          body: '${envelope.senderId} accepted your Nest request',
+          conversationId: envelope.senderId,
+          isDiscreet: false,
+        );
+      }
       await ackEnvelope();
       return null;
     } else if (envelope.isLoveShareSignal) {

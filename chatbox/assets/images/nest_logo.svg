@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 200 200" role="img" aria-label="NEST fingerprint nest around a locked egg">
+  <g fill="none" stroke="#5FD3BC" stroke-width="6" stroke-linecap="round">
+    <ellipse cx="100" cy="112" rx="46" ry="46" stroke-dasharray="150 18 60 14" transform="rotate(100 100 112)"/>
+    <ellipse cx="100" cy="107" rx="60" ry="57" stroke-dasharray="230 22 40 16" transform="rotate(20 100 107)"/>
+    <ellipse cx="100" cy="102" rx="74" ry="68" stroke-dasharray="120 16 190 20" transform="rotate(-30 100 102)"/>
+    <ellipse cx="100" cy="97" rx="88" ry="79" stroke-dasharray="90 24 70 18 150 500" transform="rotate(-8 100 97)"/>
+  </g>
+  <path d="M100 74c-17 0-29 26-29 43 0 19 13 29 29 29s29-10 29-29c0-17-12-43-29-43Z" fill="#FF7A59"/>
+  <circle cx="100" cy="112" r="8" fill="#0E2F35"/>
+  <path d="M96 115h8l4 18H92Z" fill="#0E2F35"/>
+</svg>

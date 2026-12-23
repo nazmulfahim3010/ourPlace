@@ -1,11 +1,47 @@
 {
-  "version": 2,
   "skills": {
     "gravitas": {
-      "source": "udaysharmadev/Gravitas",
-      "sourceType": "github",
+      "commit": "83e7824bc17c2a1b22ac7a47e9dd82fe85559d32",
+      "computedHash": "5fc0d50d40b01cabaca7ed4b8473ec5fa765fc980b9ce8582b5d20caf8e8746c",
       "skillPath": "skills/gravitas/SKILL.md",
-      "computedHash": "5e25a663f10ba342216cbc68044f5b74aada957d5fb0755cc46978ccfa62a292"
+      "source": "udaysharmadev/Gravitas",
+      "sourceType": "github"
+    },
+    "gravitas-go": {
+      "commit": "83e7824bc17c2a1b22ac7a47e9dd82fe85559d32",
+      "computedHash": "c5e25103dd3ac45acb7b25d0081c6f282c94fe4baae27d86b545b5a7f87bebf6",
+      "skillPath": "skills/gravitas-go/SKILL.md",
+      "source": "udaysharmadev/Gravitas",
+      "sourceType": "github"
+    },
+    "gravitas-highstakes": {
+      "commit": "83e7824bc17c2a1b22ac7a47e9dd82fe85559d32",
+      "computedHash": "c4db06085e6b6de0d6dc2e26fff3b5f99272c079749044f39f2494c2765f180a",
+      "skillPath": "skills/gravitas-highstakes/SKILL.md",
+      "source": "udaysharmadev/Gravitas",
+      "sourceType": "github"
+    },
+    "gravitas-python": {
+      "commit": "83e7824bc17c2a1b22ac7a47e9dd82fe85559d32",
+      "computedHash": "c0931328d16d2c51f0940d053b794c86d91d15f5402725e321c37a12f3206b40",
+      "skillPath": "skills/gravitas-python/SKILL.md",
+      "source": "udaysharmadev/Gravitas",
+      "sourceType": "github"
+    },
+    "gravitas-rust": {
+      "commit": "83e7824bc17c2a1b22ac7a47e9dd82fe85559d32",
+      "computedHash": "58927faf749477a4c419622e0b444dd04b1a56b74bb2acf828aa488addf5a038",
+      "skillPath": "skills/gravitas-rust/SKILL.md",
+      "source": "udaysharmadev/Gravitas",
+      "sourceType": "github"
+    },
+    "gravitas-typescript": {
+      "commit": "83e7824bc17c2a1b22ac7a47e9dd82fe85559d32",
+      "computedHash": "287c03f5aafadba852a23e200ce0332f52262a823539cae1accb8f77f1f74f8c",
+      "skillPath": "skills/gravitas-typescript/SKILL.md",
+      "source": "udaysharmadev/Gravitas",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
